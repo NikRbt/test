@@ -1,6 +1,6 @@
 import { api, money, compactMoney } from "./api.js";
 import { initCity } from "./city.js";
-import { initSlot } from "./slot.js";
+import { initSlot } from "./slot.ts";
 
 const $ = selector => document.querySelector(selector);
 let authMode = "login";

@@ -22,7 +22,7 @@ Ein neu aufgebauter Browser-Prototyp für ein modernes isometrisches Multiplayer
 
 ## Voraussetzungen
 
-- Node.js 20 oder neuer
+- Node.js 22.x
 - npm
 
 ## Start
@@ -44,7 +44,9 @@ Danach:
 npm start
 ```
 
-Öffne `http://localhost:3000`.
+`npm start` baut die TypeScript-/PixiJS-Slot-Oberfläche mit Vite und startet danach den Server. Öffne `http://localhost:3000`.
+
+Der Slot-Renderer nutzt TypeScript, PixiJS und GSAP. `npm run typecheck` prüft die Slot-Typen separat.
 
 ## Entwicklungsmodus
 
@@ -56,6 +58,7 @@ npm run dev
 
 ```bash
 npm test
+npm run typecheck
 ```
 
 ## Render-Bereitstellung
@@ -72,12 +75,15 @@ Die SQLite-Daten liegen unter `data/`. Render-Dateisysteme sind standardmäßig 
 ## Projektstruktur
 
 ```text
+vite.config.mjs
+tsconfig.json
 client/
+  assets/slot-symbols.svg
   index.html
   styles/main.css
   styles/slot.css
   scripts/app.js
-  scripts/slot.js
+  scripts/slot.ts
   scripts/api.js
 server/
   app.js

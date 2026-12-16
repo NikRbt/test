@@ -35,7 +35,7 @@ app.use(sessionMiddleware);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/game", gameRoutes);
-app.use(express.static(path.join(__dirname, "..", "client")));
+app.use(express.static(path.join(__dirname, "..", "client", "dist")));
 
 app.get("/health", (_req, res) => res.json({ ok: true, name: "Empire City" }));
 
