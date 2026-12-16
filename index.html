@@ -13,17 +13,12 @@
 
     <header class="topbar">
       <a class="brand" href="#" aria-label="Pharaoh's Riches Startseite">
-        <span class="brand-mark">𓂀</span>
+        <span class="brand-mark">PR</span>
         <span>PHARAOH'S RICHES</span>
       </a>
 
       <div class="top-actions">
-        <div class="coin-pill">
-          <span class="coin-dot">●</span>
-          <strong id="coinBalance">1.000</strong>
-          <span>Demo-Gold</span>
-        </div>
-
+        <button class="sound-button" id="soundToggle" type="button" aria-label="Ton ausschalten" aria-pressed="true">♫</button>
         <button class="profile-button" id="profileButton" type="button">
           <span class="avatar" id="avatar">?</span>
           <span id="profileLabel">Anmelden</span>
@@ -31,143 +26,9 @@
       </div>
     </header>
 
-    <main>
-      <section class="welcome">
-        <div class="welcome-copy">
-          <p class="eyebrow">DAS VERMÄCHTNIS DES NILS</p>
-          <h1 id="welcomeTitle">Die Schätze des Pharaos warten</h1>
-          <p class="subtitle" id="welcomeText">Sechs Walzen. Fünf Reihen. Eine Reise durch das goldene Ägypten.</p>
-        </div>
-        <span class="demo-label">✦ Nur virtuelles Spielgeld</span>
-      </section>
-
-      <section class="dashboard">
-        <article class="card featured-card">
-          <div class="feature-copy">
-            <p class="eyebrow">DAS GOLDENE REICH · 6×5 SLOT</p>
-            <h2>Pharaoh's Riches</h2>
-            <p>Entdecke Kaskaden-Gewinne, Freispiele und verborgene Schätze im Tal der Könige.</p>
-            <button class="button" id="previewButton" type="button">
-              <span>Abenteuer beginnen</span><span aria-hidden="true">→</span>
-            </button>
-          </div>
-          <div class="feature-art" aria-hidden="true"></div>
-        </article>
-
-        <article class="card account-card">
-          <div class="card-heading">
-            <div>
-              <p class="eyebrow">DEIN KONTO</p>
-              <h2 id="accountHeading">Noch nicht angemeldet</h2>
-            </div>
-            <span class="account-icon" aria-hidden="true"><span></span></span>
-          </div>
-
-          <p class="muted" id="accountDescription">
-            Deine Kontoinformationen erscheinen nach der Anmeldung.
-          </p>
-
-          <div class="account-stats">
-            <div class="stat">
-              <strong id="accountCoins">—</strong>
-              <span>Demo-Gold</span>
-            </div>
-            <div class="stat">
-              <strong id="accountStatus">Gast</strong>
-              <span>Status</span>
-            </div>
-          </div>
-
-          <button class="button button-light" id="accountAction" type="button">
-            Anmelden oder registrieren
-          </button>
-        </article>
-      </section>
-
-      <section class="section feature-strip">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">DIE GEHEIMNISSE DES TEMPELS</p>
-            <h2>Ein Reich voller Überraschungen</h2>
-          </div>
-          <span class="muted">Entdecke die Kräfte der fünf Symbolfiguren.</span>
-        </div>
-
-        <div class="feature-grid">
-          <article class="feature-tile">
-            <span class="feature-glyph">𓂀</span>
-            <div><h3>Pharao · Wild</h3><p>Verbindet Symbole und öffnet neue Gewinnwege.</p></div>
-          </article>
-          <article class="feature-tile">
-            <span class="feature-glyph">♛</span>
-            <div><h3>Königin · Krone</h3><p>Das wertvollste Symbol im Reich des Nils.</p></div>
-          </article>
-          <article class="feature-tile">
-            <span class="feature-glyph">𓃢</span>
-            <div><h3>Anubis · Freispiele</h3><p>Drei Anubis-Symbole öffnen zehn Freispiele.</p></div>
-          </article>
-          <article class="feature-tile">
-            <span class="feature-glyph">✺</span>
-            <div><h3>Skarabäus · Multiplikator</h3><p>Verstärkt Kaskaden-Gewinne bis auf ×10.</p></div>
-          </article>
-          <article class="feature-tile">
-            <span class="feature-glyph">𓁹</span>
-            <div><h3>Wächter · Verwandlung</h3><p>Verwandelt benachbarte Zeichen in Pharao-Wilds.</p></div>
-          </article>
-          <article class="feature-tile">
-            <span class="feature-glyph">♜</span>
-            <div><h3>Schatztruhe · Hold &amp; Win</h3><p>Sammle goldene Münzen in einem eigenen Bonusspiel.</p></div>
-          </article>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">HEUTE</p>
-            <h2>Bonus &amp; Rangliste</h2>
-          </div>
-          <span class="muted">Komm täglich vorbei, die Serie zählt.</span>
-        </div>
-
-        <div class="extras-grid">
-          <article class="card daily-card">
-            <p class="eyebrow">TAGESBONUS</p>
-            <h3 id="dailyTitle">Tagesbonus</h3>
-            <p class="muted" id="dailyText">Melde dich an, um deinen Bonus abzuholen.</p>
-            <div class="daily-streak" id="dailyStreak" aria-label="Aktuelle Serie"></div>
-            <button class="button" id="dailyButton" type="button" disabled>Tagesbonus abholen</button>
-          </article>
-
-          <article class="card leaderboard-card">
-            <p class="eyebrow">RANGLISTE</p>
-            <h3>Die reichsten Spieler</h3>
-            <ol class="leaderboard-list" id="leaderboardList">
-              <li class="leaderboard-empty">Wird geladen …</li>
-            </ol>
-            <p class="muted leaderboard-me" id="leaderboardMe"></p>
-          </article>
-        </div>
-      </section>
-
-      <p class="notice">
-      Pharaoh's Riches ist eine Browser-Demo mit virtuellem Spielgeld. Es gibt keine Käufe,
-      Einsätze mit echtem Geld, Auszahlungen oder realen Preise. Die Ergebnisse werden
-      unabhängig von Animationen auf dem Server berechnet.
-      </p>
+    <main class="game-page">
+      <div class="game-content" id="gameContent"></div>
     </main>
-  </div>
-
-  <div class="game-backdrop" id="gameModal" hidden>
-    <section class="game-dialog" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
-      <button class="close-button game-close" id="closeGame" type="button" aria-label="Spiel schließen">×</button>
-      <div class="game-dialog-heading">
-        <p class="eyebrow" id="gameEyebrow">DAS GOLDENE REICH</p>
-        <h2 id="gameTitle">Spiel</h2>
-        <p class="muted" id="gameDescription"></p>
-      </div>
-      <div id="gameContent"></div>
-    </section>
   </div>
 
   <div class="modal-backdrop" id="authModal" hidden>

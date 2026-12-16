@@ -22,4 +22,4 @@ Die App ist anschließend unter `http://localhost:3000` erreichbar.
 - Mindestens 3 Schatztruhen starten Hold & Win. Gefundene Münzen bleiben liegen; Treffer setzen die 3 Versuche zurück.
 - Ergebnisse und Spielgeld werden auf dem Server berechnet und gespeichert. Animationen beeinflussen das Ergebnis nicht.
 
-Eigene SVG-Illustrationen für die Tempelkulisse und die Spielfiguren sind direkt in der App enthalten.
+Die Spielansicht ist als kompakte Ein-Bildschirm-Oberfläche gestaltet. Eigene SVG-Illustrationen für die Tempelkulisse und die Figuren sind direkt enthalten; Walzen, Kaskaden, Gewinne und Bonusereignisse werden animiert und mit optionalen Sounds inszeniert. Zufällige Walzen während des Drehens sind rein visuell – das Ergebnis wird ausschließlich vom Server berechnet.

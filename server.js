@@ -479,7 +479,8 @@ const PUBLIC_FILES = {
   "/index.html": "index.html",
   "/app.js": "app.js",
   "/style.css": "style.css",
-  "/egypt-night.svg": "egypt-night.svg"
+  "/egypt-night.svg": "egypt-night.svg",
+  "/characters.svg": "characters.svg"
 };
 app.get(Object.keys(PUBLIC_FILES), (req, res) => {
   res.set("Cache-Control", "no-cache");
