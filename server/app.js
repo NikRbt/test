@@ -1,17 +1,13 @@
 require("dotenv").config();
 const path = require("node:path");
-const http = require("node:http");
 const express = require("express");
 const helmet = require("helmet");
 const session = require("express-session");
 const SQLiteStoreFactory = require("connect-sqlite3");
 const authRoutes = require("./routes/auth");
-const gameRoutes = require("./routes/game");
-const { attachSocket } = require("./realtime/socket");
 
 const SQLiteStore = SQLiteStoreFactory(session);
 const app = express();
-const server = http.createServer(app);
 const port = Number(process.env.PORT || 3000);
 
 app.set("trust proxy", 1);
@@ -34,13 +30,10 @@ const sessionMiddleware = session({
 app.use(sessionMiddleware);
 
 app.use("/api/auth", authRoutes);
-app.use("/api/game", gameRoutes);
 app.use(express.static(path.join(__dirname, "..", "client", "dist")));
 
 app.get("/health", (_req, res) => res.json({ ok: true, name: "Empire City" }));
 
-attachSocket(server, sessionMiddleware);
-
-server.listen(port, () => {
+app.listen(port, () => {
   console.log(`EMPIRE CITY läuft auf http://localhost:${port}`);
 });

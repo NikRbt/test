@@ -14,50 +14,41 @@ CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL COLLATE NOCASE UNIQUE,
   password_hash TEXT NOT NULL,
-  cash INTEGER NOT NULL DEFAULT 25000000,
-  debt INTEGER NOT NULL DEFAULT 10000000000,
-  level INTEGER NOT NULL DEFAULT 1,
-  xp INTEGER NOT NULL DEFAULT 0,
-  last_interest_at INTEGER NOT NULL,
   created_at INTEGER NOT NULL
 );
-
-CREATE TABLE IF NOT EXISTS inventory (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  item_key TEXT NOT NULL,
-  quantity INTEGER NOT NULL DEFAULT 1,
-  UNIQUE(user_id, item_key)
-);
-
-CREATE TABLE IF NOT EXISTS properties (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  property_key TEXT NOT NULL,
-  purchased_at INTEGER NOT NULL,
-  UNIQUE(user_id, property_key)
-);
-
-CREATE TABLE IF NOT EXISTS transactions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type TEXT NOT NULL,
-  cash_delta INTEGER NOT NULL,
-  debt_delta INTEGER NOT NULL,
-  description TEXT NOT NULL,
-  created_at INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS slot_progress (
-  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  free_spins INTEGER NOT NULL DEFAULT 0,
-  free_multiplier INTEGER NOT NULL DEFAULT 1,
-  free_spins_played INTEGER NOT NULL DEFAULT 0,
-  free_bet INTEGER NOT NULL DEFAULT 0
-);
-
-CREATE INDEX IF NOT EXISTS idx_transactions_user_created
-ON transactions(user_id, created_at DESC);
 `);
+
+const userColumns = db.prepare("PRAGMA table_info(users)").all();
+const legacyGameColumns = ["cash", "debt", "level", "xp", "last_interest_at"];
+
+if (userColumns.some(column => legacyGameColumns.includes(column.name))) {
+  db.pragma("foreign_keys = OFF");
+  db.exec(`
+    BEGIN;
+    CREATE TABLE users_new (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      password_hash TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    INSERT INTO users_new (id, username, password_hash, created_at)
+    SELECT id, username, password_hash, created_at FROM users;
+    DROP TABLE users;
+    ALTER TABLE users_new RENAME TO users;
+    DROP TABLE IF EXISTS inventory;
+    DROP TABLE IF EXISTS properties;
+    DROP TABLE IF EXISTS transactions;
+    DROP TABLE IF EXISTS slot_progress;
+    COMMIT;
+  `);
+  db.pragma("foreign_keys = ON");
+} else {
+  db.exec(`
+    DROP TABLE IF EXISTS inventory;
+    DROP TABLE IF EXISTS properties;
+    DROP TABLE IF EXISTS transactions;
+    DROP TABLE IF EXISTS slot_progress;
+  `);
+}
 
 module.exports = db;

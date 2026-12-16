@@ -1,19 +1,13 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const db = require("../database/db");
-const { applyInterest } = require("../services/bank");
 
 const router = express.Router();
 
 function publicUser(user) {
   return {
     id: user.id,
-    username: user.username,
-    cash: user.cash,
-    debt: user.debt,
-    level: user.level,
-    xp: user.xp,
-    netWorth: user.cash - user.debt
+    username: user.username
   };
 }
 
@@ -29,11 +23,10 @@ router.post("/register", async (req, res) => {
 
   try {
     const hash = await bcrypt.hash(password, 12);
-    const now = Date.now();
     const result = db.prepare(`
-      INSERT INTO users (username, password_hash, cash, debt, level, xp, last_interest_at, created_at)
-      VALUES (?, ?, 25000000, 10000000000, 1, 0, ?, ?)
-    `).run(username, hash, now, now);
+      INSERT INTO users (username, password_hash, created_at)
+      VALUES (?, ?, ?)
+    `).run(username, hash, Date.now());
     req.session.userId = Number(result.lastInsertRowid);
     const user = db.prepare("SELECT * FROM users WHERE id = ?").get(req.session.userId);
     res.status(201).json({ user: publicUser(user) });
@@ -53,8 +46,7 @@ router.post("/login", async (req, res) => {
     return res.status(401).json({ error: "Benutzername oder Passwort falsch." });
   }
   req.session.userId = user.id;
-  applyInterest(user.id);
-  res.json({ user: publicUser(db.prepare("SELECT * FROM users WHERE id = ?").get(user.id)) });
+  res.json({ user: publicUser(user) });
 });
 
 router.post("/logout", (req, res) => {
@@ -63,8 +55,8 @@ router.post("/logout", (req, res) => {
 
 router.get("/me", (req, res) => {
   if (!req.session.userId) return res.status(401).json({ error: "Nicht angemeldet" });
-  applyInterest(req.session.userId);
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(req.session.userId);
+  if (!user) return res.status(401).json({ error: "Nicht angemeldet" });
   res.json({ user: publicUser(user) });
 });
 

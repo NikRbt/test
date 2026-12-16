@@ -9,11 +9,3 @@ export async function api(path, options = {}) {
   if (!response.ok) throw new Error(data.error || "Anfrage fehlgeschlagen");
   return data;
 }
-export const money = value => new Intl.NumberFormat("de-DE", {
-  maximumFractionDigits: 0
-}).format(value) + " €";
-export const compactMoney = value => {
-  if (value >= 1e9) return (value / 1e9).toFixed(2).replace(".", ",") + " Mrd. €";
-  if (value >= 1e6) return (value / 1e6).toFixed(2).replace(".", ",") + " Mio. €";
-  return money(value);
-};

@@ -2,13 +2,12 @@
   "name": "empire-city",
   "version": "0.1.0",
   "private": true,
-  "description": "Empire City - isometric multiplayer economy game prototype",
+  "description": "Empire City account and authentication starter",
   "main": "server/app.js",
   "scripts": {
     "build": "vite build",
     "start": "npm run build && node server/app.js",
     "dev": "npm run build && node --watch server/app.js",
-    "typecheck": "tsc --noEmit",
     "test": "node --test"
   },
   "engines": { "node": "22.x" },
@@ -18,14 +17,8 @@
     "connect-sqlite3": "^0.9.15",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "gsap": "^3.12.7",
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
-    "pixi.js": "^8.6.6",
-    "socket.io": "^4.8.1",
     "vite": "^7.0.0"
-  },
-  "devDependencies": {
-    "typescript": "^5.7.3"
   }
 }

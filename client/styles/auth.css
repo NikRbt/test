@@ -1,0 +1,72 @@
+:root {
+  color-scheme: dark;
+  font-family: "DM Sans", sans-serif;
+  color: #eef1e8;
+  background: #111815;
+  --ink: #111815;
+  --panel: #18211d;
+  --line: #39463f;
+  --muted: #a4afa6;
+  --gold: #d7b76b;
+  --green: #83c9a8;
+}
+
+* { box-sizing: border-box; }
+body { min-width: 320px; min-height: 100vh; margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+.hidden { display: none !important; }
+.auth-screen { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(420px, .92fr); }
+.auth-art { position: relative; display: flex; align-items: flex-end; overflow: hidden; min-height: 100vh; padding: 9vh 9%; background: linear-gradient(145deg, #253b31 0%, #17241e 52%, #111815 100%); }
+.auth-art::before { position: absolute; inset: 0; content: ""; opacity: .24; background-image: linear-gradient(90deg, transparent 49.8%, #a9c2ad 50%, transparent 50.2%), linear-gradient(transparent 49.8%, #a9c2ad 50%, transparent 50.2%); background-size: 88px 88px; mask-image: linear-gradient(135deg, #000 0%, transparent 68%); }
+.auth-art::after { position: absolute; top: 10%; right: 12%; width: 1px; height: 66%; content: ""; background: linear-gradient(transparent, #d7b76b, transparent); opacity: .65; }
+.auth-copy { position: relative; z-index: 1; width: min(560px, 100%); padding-bottom: 5vh; }
+.brand-mark { color: #f2f0e5; font: 800 29px "Manrope", sans-serif; }
+.brand-mark span { color: var(--gold); }
+.eyebrow { margin: 52px 0 16px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+.auth-copy h1 { margin: 0; font: 700 64px/1.05 "Manrope", sans-serif; }
+.auth-copy h1 em { color: var(--gold); font-style: normal; }
+.muted { color: var(--muted); line-height: 1.65; }
+.auth-copy .muted { max-width: 380px; margin-top: 20px; font-size: 16px; }
+.auth-panel { display: grid; place-items: center; padding: 56px; background: #111815; }
+.auth-form { width: min(390px, 100%); }
+.brand-line { display: flex; align-items: center; gap: 12px; color: #dce4db; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+.brand-mark.small { font-size: 21px; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 56px 0 32px; padding: 4px; border: 1px solid var(--line); background: #18211d; }
+.tab { min-height: 42px; border: 0; background: transparent; color: var(--muted); font-weight: 700; }
+.tab.active { background: #304137; color: #f2f0e5; }
+.auth-form h2 { margin: 0; font: 700 28px/1.25 "Manrope", sans-serif; }
+.auth-form > .muted { margin: 9px 0 27px; font-size: 14px; }
+#auth-form { display: grid; gap: 18px; }
+#auth-form label { display: grid; gap: 8px; color: #d7ded6; font-size: 12px; font-weight: 700; }
+input { width: 100%; height: 48px; padding: 0 13px; border: 1px solid var(--line); border-radius: 3px; outline: none; background: #18211d; color: #f2f0e5; }
+input:focus { border-color: var(--green); box-shadow: 0 0 0 2px #83c9a822; }
+input::placeholder { color: #77847a; }
+.btn { min-height: 48px; padding: 0 16px; border: 1px solid transparent; border-radius: 3px; font-weight: 800; transition: background .18s, transform .18s; }
+.btn.primary { margin-top: 4px; background: var(--gold); color: #1c211b; }
+.btn.primary:hover { transform: translateY(-1px); background: #e4c87e; }
+.btn.secondary { border-color: var(--line); background: #202b25; color: #edf1e8; }
+.btn.secondary:hover { background: #2a3930; }
+.btn.full { width: 100%; }
+.form-error { min-height: 18px; margin: 0; color: #f09587; font-size: 12px; }
+.fineprint { margin-top: 28px; color: #78847a; font-size: 11px; }
+#account-view .eyebrow { margin-top: 58px; }
+#account-view .muted { margin: 13px 0 24px; }
+#account-view strong { color: #f2f0e5; }
+
+@media (max-width: 760px) {
+  .auth-screen { grid-template-columns: 1fr; }
+  .auth-art { min-height: 300px; padding: 32px 28px; }
+  .auth-copy { padding: 0; }
+  .auth-copy .eyebrow { margin: 28px 0 12px; }
+  .auth-copy h1 { font-size: 43px; }
+  .auth-copy .muted { max-width: 340px; margin: 12px 0 0; font-size: 14px; }
+  .auth-panel { padding: 42px 26px 56px; }
+  .auth-tabs { margin-top: 42px; }
+}
+
+@media (max-width: 390px) {
+  .auth-art { min-height: 270px; }
+  .auth-copy h1 { font-size: 37px; }
+  .auth-panel { padding-right: 20px; padding-left: 20px; }
+}
