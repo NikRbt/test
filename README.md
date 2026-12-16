@@ -1,25 +1,110 @@
-# Pharaoh's Riches
+# EMPIRE CITY
 
-Eine browserbasierte Slot-Demo mit virtuellem Spielgeld und Konten. Es gibt keine Echtgeld-Einsätze, Käufe, Auszahlungen oder realen Preise.
+Ein neu aufgebauter Browser-Prototyp für ein modernes isometrisches Multiplayer-Wirtschaftsspiel.
 
-## Starten
+## Aktueller Umfang
 
-Voraussetzung ist Node.js 20 oder neuer.
+- Registrierung und Login mit Passwort-Hashing
+- Persistente lokale SQLite-Datenbank
+- Startprofil mit 10 Mrd. virtuellen Bankschulden
+- Virtuelles Startguthaben von 25 Mio.
+- Serverautorisierte Missionen und Einnahmen
+- Schuldentilgung
+- Serverseitige Zinsberechnung mit gespeichertem Zeitstempel
+- Gadget-Shop und Inventar
+- Immobilien-/Unternehmens-Käufe als erste Wirtschaftsschleife
+- Rangliste nach Nettovermögen
+- Socket.IO Online-Status und Live-Ranglisten-Updates
+- Responsive isometrische Stadtoberfläche
 
-```sh
+## Voraussetzungen
+
+- Node.js 20 oder neuer
+- npm
+
+## Start
+
+```bash
 npm install
+cp .env.example .env
+```
+
+Unter Windows PowerShell statt `cp`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Danach:
+
+```bash
 npm start
 ```
 
-Die App ist anschließend unter `http://localhost:3000` erreichbar.
+Öffne `http://localhost:3000`.
 
-## Spielregeln
+## Entwicklungsmodus
 
-- 6 Walzen und 5 Reihen; zusammenhängende Gruppen ab 5 Symbolen gewinnen.
-- Gewinnsymbole verschwinden und werden durch neue Symbole ersetzt; dadurch sind Kaskaden möglich.
-- Der Pharao ist Wild, Anubis löst mit mindestens 3 Symbolen 10 Freispiele aus, der Skarabäus steigert den Gewinnmultiplikator und der Wächter verwandelt benachbarte Symbole in Wilds.
-- Freispiele beginnen mit ×2, steigen nach 5 gespielten Freispielen auf ×3 und nach 10 auf ×5.
-- Mindestens 3 Schatztruhen starten Hold & Win. Gefundene Münzen bleiben liegen; Treffer setzen die 3 Versuche zurück.
-- Ergebnisse und Spielgeld werden auf dem Server berechnet und gespeichert. Animationen beeinflussen das Ergebnis nicht.
+```bash
+npm run dev
+```
 
-Die Spielansicht ist als kompakte Ein-Bildschirm-Oberfläche gestaltet. Eigene SVG-Illustrationen für Tempel, Figuren und facettierte Edelsteine sind direkt enthalten; Gewinnsymbole zeigen ihre Auszahlungsbasis, Bonusrollen sind durch Silhouetten, Akzentfarben und Kurzlabels unterscheidbar. Walzen, Kaskaden und Bonusereignisse werden animiert und mit optionalen Sounds inszeniert. Die Walzenanimation nutzt eine kurze, nahtlos wiederholte Symbolfolge, um unnötige SVG-Arbeit zu vermeiden. Zufällige Walzen während des Drehens sind rein visuell – das Ergebnis wird ausschließlich vom Server berechnet.
+## Testen
+
+```bash
+npm test
+```
+
+## Projektstruktur
+
+```text
+client/
+  index.html
+  styles/main.css
+  scripts/app.js
+  scripts/api.js
+server/
+  app.js
+  database/db.js
+  routes/auth.js
+  routes/game.js
+  services/economy.js
+  services/bank.js
+  services/inventory.js
+  services/leaderboard.js
+  realtime/socket.js
+tests/
+  economy.test.js
+```
+
+## Wichtige Spielregeln im Prototyp
+
+- Neue Konten starten mit 10.000.000.000 € Schulden.
+- Neue Konten starten mit 25.000.000 € virtuellem Guthaben.
+- Zins: 0,1 % pro vollständigem 10-Minuten-Intervall.
+- Zinsen werden bei jeder Kontenabfrage und jeder wirtschaftlichen Aktion nachgezogen.
+- Es wird nur auf die verbleibende Schuld verzinst.
+- Zinsen laufen auch offline weiter; für ein echtes Live-Spiel sollte diese Regel vor dem Start final gebalanced werden.
+- Alle Geldänderungen erfolgen serverseitig und werden in einer Transaktionshistorie protokolliert.
+- Es gibt keine Echtgeld-Einsätze, Auszahlungen oder realen Preise.
+
+## Entwicklungsstand und nächste Schritte
+
+Dies ist ein lauffähiger vertikaler Prototyp, kein fertig ausbalanciertes Live-Multiplayer-Spiel.
+
+Als nächste Ausbaustufen sind vorgesehen:
+
+1. PostgreSQL-Migration und Datenbankmigrationen
+2. Redis für skalierte Präsenz und Leaderboards
+3. Vollständiges isometrisches Tile-/Gebäudesystem mit Kamera und Interaktion
+4. Multiplayer-Lobbys, Gilden und Events
+5. Vollständige Spielautomaten und transparente Zufallsmechanik
+6. Immobilienausbau, Handel und Unternehmenssimulation
+7. Rate-Limits, CSRF-Schutz, E-Mail-Verifizierung, Moderation und Produktionsmonitoring
+
+## Sicherheitshinweise
+
+- `.env` niemals committen.
+- `SESSION_SECRET` vor Veröffentlichung ersetzen.
+- SQLite ist für lokale Entwicklung und kleine Tests gedacht.
+- Vor öffentlichem Betrieb sind zusätzliche Sicherheitsmaßnahmen, Backups, Monitoring und Lasttests erforderlich.

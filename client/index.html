@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101820">
+  <title>Empire City – Build your fortune</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-art">
+      <div class="auth-orb orb-one"></div><div class="auth-orb orb-two"></div>
+      <div class="auth-copy">
+        <div class="brand-mark">EC<span>•</span></div>
+        <p class="eyebrow">YOUR CITY. YOUR EMPIRE.</p>
+        <h1>From debt<br>to <em>dynasty.</em></h1>
+        <p class="muted">Baue dein Vermögen auf. Übernimm die Stadt. Schreibe deine eigene Geschichte.</p>
+      </div>
+      <div class="auth-skyline"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-form">
+        <div class="brand-line"><span class="brand-mark small">EC<span>•</span></span><span>EMPIRE CITY</span></div>
+        <div class="auth-tabs">
+          <button class="tab active" data-auth="login">Anmelden</button>
+          <button class="tab" data-auth="register">Konto erstellen</button>
+        </div>
+        <h2 id="auth-title">Willkommen zurück.</h2>
+        <p id="auth-subtitle" class="muted">Melde dich an und führe dein Imperium weiter.</p>
+        <form id="auth-form">
+          <label>Benutzername<input id="username" autocomplete="username" minlength="3" maxlength="18" required placeholder="Dein Spielername"></label>
+          <label>Passwort<input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mindestens 8 Zeichen"></label>
+          <button class="btn primary full" type="submit" id="auth-submit">Zur Stadt</button>
+          <p id="auth-error" class="form-error"></p>
+        </form>
+        <p class="fineprint">Virtuelles Spielgeld · Keine Echtgeld-Einsätze oder Auszahlungen</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="game" class="game hidden">
+    <header class="topbar">
+      <div class="brand-line"><span class="brand-mark small">EC<span>•</span></span><span class="brand-name">EMPIRE CITY</span></div>
+      <div class="top-stats">
+        <div class="stat"><span>VERMÖGEN</span><strong id="cash-value">25.000.000 €</strong></div>
+        <div class="stat debt-stat"><span>BANKSCHULDEN</span><strong id="debt-value">10.000.000.000 €</strong></div>
+        <div class="stat"><span>LEVEL</span><strong id="level-value">01</strong></div>
+      </div>
+      <div class="profile"><span class="online-dot"></span><span id="player-name">Spieler</span><button id="logout" class="icon-btn" title="Abmelden">↗</button></div>
+    </header>
+
+    <aside class="sidebar">
+      <div class="side-label">DEINE STADT</div>
+      <button class="nav-btn active" data-view="city"><span>⌂</span> Stadtübersicht</button>
+      <button class="nav-btn" data-view="bank"><span>▤</span> Imperial Bank</button>
+      <button class="nav-btn" data-view="missions"><span>◈</span> Aufträge <b class="nav-pill">3</b></button>
+      <button class="nav-btn" data-view="inventory"><span>▦</span> Inventar</button>
+      <button class="nav-btn" data-view="shop"><span>◇</span> Gadget-Shop</button>
+      <button class="nav-btn" data-view="properties"><span>⌂</span> Besitz & Firmen</button>
+      <button class="nav-btn" data-view="ranking"><span>♜</span> Rangliste</button>
+      <div class="sidebar-bottom">
+        <div class="city-card"><span class="city-card-icon">✦</span><strong>METRO DISTRICT</strong><small>Season 01 · Foundation</small><div class="progress"><i style="width:12%"></i></div><small>Stadtentwicklung 12%</small></div>
+        <div class="online-count"><span class="online-dot"></span><span id="online-count">1 Spieler online</span></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="view-city" class="view active">
+        <div class="page-heading">
+          <div><p class="eyebrow">METRO DISTRICT / DOWNTOWN</p><h1>Deine Stadt.</h1><p class="muted">Jeder große Aufstieg beginnt mit dem ersten Schritt.</p></div>
+          <div class="weather"><span>☀</span><div><b>KLARER HIMMEL</b><small>Metro City · 22°C</small></div></div>
+        </div>
+        <div class="city-stage">
+          <div class="city-toolbar"><span class="live-tag"><i></i> LIVE CITY</span><span>ISOMETRIC VIEW <b>01 / 04</b></span></div>
+          <div class="city-scene" id="city-scene">
+            <div class="city-grid"></div>
+            <div class="road road-a"></div><div class="road road-b"></div>
+            <button class="building b-bank" data-open="bank"><span class="building-glow"></span><span class="building-icon">▤</span><b>IMPERIAL BANK</b><small>Deine Schulden</small></button>
+            <button class="building b-casino" data-open="missions"><span class="building-icon">♠</span><b>THE GRAND</b><small>Casino District</small></button>
+            <button class="building b-office" data-open="properties"><span class="building-icon">▥</span><b>BUSINESS TOWER</b><small>Investments</small></button>
+            <button class="building b-shop" data-open="shop"><span class="building-icon">◇</span><b>TECH & GADGETS</b><small>Upgrade Store</small></button>
+            <div class="building b-residential"><span class="building-icon">⌂</span><b>RESIDENCES</b><small>Coming soon</small></div>
+            <div class="tree tree-one">♣</div><div class="tree tree-two">♣</div><div class="tree tree-three">♣</div>
+            <div class="city-pin pin-one">YOU ARE HERE</div>
+            <div class="city-caption"><strong>METRO DISTRICT</strong><span>THE CITY IS YOURS TO BUILD</span></div>
+          </div>
+          <div class="map-legend"><span><i class="legend-dot gold"></i> Interaktive Gebäude</span><span><i class="legend-dot blue"></i> Deine Standorte</span><span>Gebäude anklicken, um einzutreten</span></div>
+        </div>
+        <div class="dashboard-grid">
+          <article class="panel welcome-panel"><div class="panel-top"><span class="eyebrow">DEIN NÄCHSTER SCHRITT</span><span class="tag">STARTPHASE</span></div><h2>Mach den ersten Deal.</h2><p class="muted">Erledige Aufträge, verdiene dein erstes Kapital und beginne, deinen Bankkredit zurückzuzahlen.</p><button class="btn primary" data-go="missions">Aufträge ansehen <span>→</span></button></article>
+          <article class="panel debt-panel"><div class="panel-top"><span class="eyebrow">BANK / KREDITSTATUS</span><span class="tag danger">OFFEN</span></div><div class="debt-number" id="debt-small">10,00 Mrd. €</div><div class="progress"><i id="debt-progress" style="width:0.25%"></i></div><div class="split-meta"><span>Tilgungsfortschritt</span><b id="debt-percent">0,25 %</b></div><button class="text-btn" data-go="bank">Zur Bank →</button></article>
+          <article class="panel online-panel"><div class="panel-top"><span class="eyebrow">CITY NETWORK</span><span class="live-tag"><i></i> LIVE</span></div><div class="online-big" id="online-big">1</div><p class="muted">Spieler aktuell online</p><div class="mini-avatars"><span>EC</span><span>+</span><small>Deine Stadt wächst.</small></div></article>
+        </div>
+      </section>
+
+      <section id="view-bank" class="view">
+        <div class="page-heading"><div><p class="eyebrow">FINANCE / IMPERIAL BANK</p><h1>Imperial Bank</h1><p class="muted">Bring deine Verbindlichkeiten unter Kontrolle.</p></div></div>
+        <div class="bank-hero panel"><div><span class="eyebrow">OFFENER KREDIT</span><div class="bank-debt" id="bank-debt">10.000.000.000 €</div><p class="muted">Dein ursprünglicher Kredit: 10 Milliarden €</p></div><div class="bank-symbol">▤</div></div>
+        <div class="two-col"><article class="panel"><span class="eyebrow">SCHULDENTILGUNG</span><h2>Zahl zurück.</h2><p class="muted">Jeder Euro reduziert deine offene Schuld.</p><label class="field-label">Tilgungsbetrag (€)<input id="repay-amount" type="number" min="1" step="1000" placeholder="z. B. 1000000"></label><button id="repay-btn" class="btn primary full">Jetzt tilgen</button><p id="bank-message" class="muted small"></p></article><article class="panel"><span class="eyebrow">ZINSENTWICKLUNG</span><h2>Dein Kredit kostet Zeit.</h2><div class="interest-rate">0,1 % <small>pro 10 Minuten</small></div><p class="muted">Zinsen werden auf die verbleibende Schuld berechnet. Auch während du offline bist.</p><div class="notice">Tipp: Tilge frühzeitig, damit weniger Zinsen anfallen.</div></article></div>
+      </section>
+
+      <section id="view-missions" class="view">
+        <div class="page-heading"><div><p class="eyebrow">CITY WORK / CONTRACTS</p><h1>Aufträge</h1><p class="muted">Verdiene dein erstes Kapital in Metro City.</p></div><span class="tag">VIRTUELLE BELOHNUNGEN</span></div>
+        <div id="missions-list" class="mission-list"></div>
+      </section>
+
+      <section id="view-inventory" class="view">
+        <div class="page-heading"><div><p class="eyebrow">COLLECTION / STORAGE</p><h1>Dein Inventar</h1><p class="muted">Deine Ausrüstung und Sammlerstücke.</p></div></div>
+        <div id="inventory-list" class="item-grid"></div>
+      </section>
+
+      <section id="view-shop" class="view">
+        <div class="page-heading"><div><p class="eyebrow">METRO MARKET / GADGETS</p><h1>Gadget-Shop</h1><p class="muted">Investiere in deine Sammlung. Besondere Effekte werden in späteren Spielstufen aktiviert.</p></div></div>
+        <div id="shop-list" class="item-grid"></div>
+      </section>
+
+      <section id="view-properties" class="view">
+        <div class="page-heading"><div><p class="eyebrow">ASSETS / INVESTMENTS</p><h1>Besitz & Firmen</h1><p class="muted">Dein Weg vom ersten Auftrag zum eigenen Unternehmen.</p></div></div>
+        <div class="property-grid">
+          <article class="property-card"><div class="property-art art-office">▥</div><div class="property-content"><span class="tag">EINSTIEG</span><h3>Corner Office</h3><p class="muted">Dein erster kleiner Unternehmensstandort.</p><strong>12.000.000 €</strong><button class="btn secondary full" data-property="corner_office" data-price="12000000">Standort kaufen</button></div></article>
+          <article class="property-card"><div class="property-art art-cafe">☕</div><div class="property-content"><span class="tag">BUSINESS</span><h3>Metro Café</h3><p class="muted">Ein kleines Café mit Potenzial.</p><strong>35.000.000 €</strong><button class="btn secondary full" data-property="metro_cafe" data-price="35000000">Standort kaufen</button></div></article>
+          <article class="property-card locked"><div class="property-art art-tower">▤</div><div class="property-content"><span class="tag">GESPERRT</span><h3>Skyline Tower</h3><p class="muted">Wird in einer späteren Entwicklungsstufe freigeschaltet.</p><strong>250.000.000 €</strong><button class="btn secondary full" disabled>Später verfügbar</button></div></article>
+        </div>
+      </section>
+
+      <section id="view-ranking" class="view">
+        <div class="page-heading"><div><p class="eyebrow">CITY NETWORK / COMPETITION</p><h1>Rangliste</h1><p class="muted">Wer baut das größte Imperium?</p></div><span class="tag">NETTOVERMÖGEN</span></div>
+        <div class="panel table-panel"><div class="table-head"><span>RANG / SPIELER</span><span>LEVEL</span><span>GUTHABEN</span><span>NETTOVERMÖGEN</span></div><div id="leaderboard-list"></div></div>
+        <p class="fineprint">Rangfolge nach Guthaben abzüglich offener Bankschulden. Kreditaufnahme erhöht nicht den Rang.</p>
+      </section>
+    </main>
+    <div id="toast" class="toast"></div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/scripts/app.js"></script>
+</body>
+</html>
