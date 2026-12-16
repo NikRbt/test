@@ -1,5 +1,4 @@
-import { Application, Container, Graphics, Sprite, Text } from "pixi.js";
-import type { Texture } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { gsap } from "gsap";
 
 const COLUMNS = 6;
