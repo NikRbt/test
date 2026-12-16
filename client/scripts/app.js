@@ -1,10 +1,12 @@
 import { api, money, compactMoney } from "./api.js";
 import { initCity } from "./city.js";
+import { initSlot } from "./slot.js";
 
 const $ = selector => document.querySelector(selector);
 let authMode = "login";
 let currentState = null;
 let socket = null;
+let casino = null;
 
 function toast(message, error = false) {
   const node = $("#toast");
@@ -37,6 +39,7 @@ function go(view) {
   if (view === "ranking") loadLeaderboard();
   if (view === "missions" || view === "inventory" || view === "shop") loadState();
   if (view === "shop") loadShop();
+  if (view === "casino" && casino) casino.load();
 }
 function renderUser(user) {
   currentState = { ...(currentState || {}), user };
@@ -180,6 +183,7 @@ document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click
 document.querySelectorAll("[data-go]").forEach(btn => btn.addEventListener("click", () => go(btn.dataset.go)));
 $("#repay-btn").addEventListener("click", repay);
 document.querySelectorAll("[data-property]").forEach(btn => btn.addEventListener("click", () => buyProperty(btn.dataset.property, Number(btn.dataset.price))));
+casino = initSlot({ api, money, onUser: renderUser, toast });
 initCity(go);
 
 (async () => {

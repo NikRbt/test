@@ -8,6 +8,8 @@ Ein neu aufgebauter Browser-Prototyp für ein modernes isometrisches Multiplayer
 - Persistente lokale SQLite-Datenbank
 - Startprofil mit 10 Mrd. virtuellen Bankschulden
 - Virtuelles Startguthaben von 25 Mio.
+- The Grand: 6×5-Slot mit serverseitigen Einsätzen und Gewinnen
+- Cluster-Treffer mit Wilds, Kaskaden, Freispielen, Multiplikatoren und Jackpot
 - Serverautorisierte Missionen und Einnahmen
 - Schuldentilgung
 - Serverseitige Zinsberechnung mit gespeichertem Zeitstempel
@@ -96,6 +98,8 @@ tests/
 - Zinsen werden bei jeder Kontenabfrage und jeder wirtschaftlichen Aktion nachgezogen.
 - Es wird nur auf die verbleibende Schuld verzinst.
 - Zinsen laufen auch offline weiter; für ein echtes Live-Spiel sollte diese Regel vor dem Start final gebalanced werden.
+- The Grand bietet Einsätze von 25.000 bis 250.000 €. Fünf Könige zahlen den Grand Jackpot (5.000× Einsatz), sechs oder mehr den Mega-Jackpot (50.000× Einsatz). Beim Höchsteinsatz sind das 12,5 Mrd. €.
+- Drei Freispiel-Sterne starten acht Freispiele. Der Multiplikator steigt während längerer Freispiele schrittweise bis ×5. Gewinne werden dem virtuellen Guthaben gutgeschrieben und können bei der Bank getilgt werden.
 - Alle Geldänderungen erfolgen serverseitig und werden in einer Transaktionshistorie protokolliert.
 - Es gibt keine Echtgeld-Einsätze, Auszahlungen oder realen Preise.
 
@@ -109,7 +113,7 @@ Als nächste Ausbaustufen sind vorgesehen:
 2. Redis für skalierte Präsenz und Leaderboards
 3. Vollständiges isometrisches Tile-/Gebäudesystem mit Kamera und Interaktion
 4. Multiplayer-Lobbys, Gilden und Events
-5. Vollständige Spielautomaten und transparente Zufallsmechanik
+5. Weitere Automaten, Auszahlungsquoten und Bonusfeatures
 6. Immobilienausbau, Handel und Unternehmenssimulation
 7. Rate-Limits, CSRF-Schutz, E-Mail-Verifizierung, Moderation und Produktionsmonitoring
 

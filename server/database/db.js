@@ -48,6 +48,14 @@ CREATE TABLE IF NOT EXISTS transactions (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS slot_progress (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  free_spins INTEGER NOT NULL DEFAULT 0,
+  free_multiplier INTEGER NOT NULL DEFAULT 1,
+  free_spins_played INTEGER NOT NULL DEFAULT 0,
+  free_bet INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS idx_transactions_user_created
 ON transactions(user_id, created_at DESC);
 `);

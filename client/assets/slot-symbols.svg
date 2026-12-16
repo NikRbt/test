@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="slotGold" x1="20" y1="12" x2="105" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff5c3"/>
+      <stop offset=".32" stop-color="#f0c866"/>
+      <stop offset=".68" stop-color="#a96b2c"/>
+      <stop offset="1" stop-color="#ffe39a"/>
+    </linearGradient>
+    <linearGradient id="slotBlue" x1="18" y1="15" x2="110" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9bf1ff"/>
+      <stop offset=".36" stop-color="#399ee8"/>
+      <stop offset="1" stop-color="#1b347b"/>
+    </linearGradient>
+    <linearGradient id="slotViolet" x1="18" y1="10" x2="105" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffb5e8"/>
+      <stop offset=".45" stop-color="#b35dd6"/>
+      <stop offset="1" stop-color="#542979"/>
+    </linearGradient>
+    <linearGradient id="slotJade" x1="18" y1="10" x2="105" y2="118" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#bdffe1"/>
+      <stop offset=".4" stop-color="#3fc69f"/>
+      <stop offset="1" stop-color="#145c59"/>
+    </linearGradient>
+    <linearGradient id="slotRuby" x1="20" y1="12" x2="106" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffb2b9"/>
+      <stop offset=".42" stop-color="#e55772"/>
+      <stop offset="1" stop-color="#792447"/>
+    </linearGradient>
+    <radialGradient id="slotNight" cx="0" cy="0" r="1" gradientTransform="matrix(0 74 -74 0 64 42)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#344756"/>
+      <stop offset="1" stop-color="#111923"/>
+    </radialGradient>
+    <filter id="slotShadow" x="0" y="0" width="128" height="128" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+      <feOffset dy="3"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <symbol id="king" viewBox="0 0 128 128">
+      <circle cx="64" cy="64" r="59" fill="#171c22" stroke="url(#slotGold)" stroke-width="4"/>
+      <circle cx="64" cy="64" r="51" fill="url(#slotNight)" stroke="#fff0af" stroke-opacity=".46" stroke-width="1.5"/>
+      <g filter="url(#slotShadow)">
+        <path d="m27 48 7-25 18 17 12-29 13 29 20-17 5 25-11 13H38L27 48Z" fill="url(#slotGold)" stroke="#fff3c4" stroke-width="2"/>
+        <circle cx="34" cy="25" r="4" fill="#8de7ff"/><circle cx="64" cy="12" r="4" fill="#ff88d8"/><circle cx="97" cy="25" r="4" fill="#8de7ff"/>
+        <path d="M39 54q25-17 50 0l-3 32q-3 21-22 27-19-6-22-27l-3-32Z" fill="url(#slotBlue)" stroke="#f1cc75" stroke-width="2"/>
+        <path d="m44 65 17 3-9 5-9-2 1-6Zm23 3 17-3 1 6-9 2-9-5Z" fill="#18202a"/>
+        <path d="m48 67 9 2-6 2-3-4Zm25 2 9-2-3 4-6-2Z" fill="#fff1bc"/>
+        <circle cx="55" cy="69" r="2" fill="#10151b"/><circle cx="76" cy="69" r="2" fill="#10151b"/>
+        <path d="m64 74-4 14 5 3" stroke="#a9574d" stroke-width="2" stroke-linecap="round"/>
+        <path d="M55 94q9 5 18 0" stroke="#612d37" stroke-width="3" stroke-linecap="round"/>
+        <path d="M46 111q18 8 36 0l8 13H38l8-13Z" fill="url(#slotGold)"/>
+      </g>
+      <path d="M16 64h7m82 0h7" stroke="#fff0a8" stroke-width="2"/>
+    </symbol>
+    <symbol id="queen" viewBox="0 0 128 128">
+      <circle cx="64" cy="64" r="59" fill="#211622" stroke="#ed8bc9" stroke-width="4"/>
+      <circle cx="64" cy="64" r="51" fill="#311e34" stroke="#ffe0ab" stroke-opacity=".5" stroke-width="1.5"/>
+      <g filter="url(#slotShadow)">
+        <path d="M34 59q-8-35 12-43 18-8 36 0 19 9 12 43l-5 53H39l-5-53Z" fill="#211a29" stroke="#e9b55d" stroke-width="2"/>
+        <path d="m30 43 7-27 17 17 10-25 12 25 17-17 6 27-12 9H42l-12-9Z" fill="url(#slotGold)" stroke="#fff0ba" stroke-width="2"/>
+        <path d="m59 24 5-13 6 13-6 7-5-7Z" fill="#ff82da" stroke="#fff0c1"/>
+        <path d="M43 52q21-15 42 0l-3 33q-2 18-18 23-16-5-18-23l-3-33Z" fill="url(#slotRuby)" stroke="#ffe2a2" stroke-width="2"/>
+        <path d="m46 63 14 2-7 5-8-2 1-5Zm22 2 14-2 1 5-8 2-7-5Z" fill="#2c1b2b"/>
+        <path d="m49 64 8 2-5 2-3-4Zm23 2 8-2-3 4-5-2Z" fill="#fff0c6"/>
+        <circle cx="55" cy="66" r="2" fill="#24172b"/><circle cx="75" cy="66" r="2" fill="#24172b"/>
+        <path d="m64 71-3 13 4 2" stroke="#974257" stroke-width="2" stroke-linecap="round"/>
+        <path d="M57 91q7 5 14 0" stroke="#642a44" stroke-width="3" stroke-linecap="round"/>
+        <path d="m46 108 18-7 18 7 9 16H37l9-16Z" fill="url(#slotGold)"/>
+        <path d="m64 103-8 10 8 10 8-10-8-10Z" fill="url(#slotBlue)" stroke="#d7f8ff" stroke-width="2"/>
+      </g>
+    </symbol>
+    <symbol id="city" viewBox="0 0 128 128">
+      <path d="M64 5 119 35v58l-55 30L9 93V35L64 5Z" fill="#12212c" stroke="#6bd7e8" stroke-width="3"/>
+      <path d="M18 88V59l17-10v39m6-1V36l22-13v67m7 0V50l18-10v50m8 0V59l21-12v42L64 111 18 88Z" fill="url(#slotBlue)" stroke="#a6eaff" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M46 47h5m8-16h5m-18 27h5m8-17h5M79 58h5m14 11h5M31 65h4m-4 10h4m58 1h5" stroke="#fff0a8" stroke-width="3" stroke-linecap="round"/>
+      <path d="m64 4 0 13m0 88v18M9 35l12 7m86 48 12 7" stroke="#fff0a8" stroke-opacity=".7" stroke-width="2"/>
+    </symbol>
+    <symbol id="diamond" viewBox="0 0 128 128">
+      <path d="m31 16 66 0 22 29-55 74L9 45l22-29Z" fill="url(#slotBlue)" stroke="#e6fbff" stroke-width="4" stroke-linejoin="round"/>
+      <path d="m31 16 11 29 22 74 22-74 11-29M9 45h110M31 16l31 29 35-29M42 45l22-29 22 29" stroke="#d6f8ff" stroke-opacity=".85" stroke-width="3" stroke-linejoin="round"/>
+      <path d="m31 16 11 29h44l11-29H31Z" fill="#d8fbff" fill-opacity=".26"/>
+      <path d="m22 45 12 15M102 32l7-6M87 80l8 5" stroke="#fff" stroke-linecap="round" stroke-width="3"/>
+    </symbol>
+    <symbol id="chip" viewBox="0 0 128 128">
+      <ellipse cx="64" cy="91" rx="47" ry="22" fill="#15242c" stroke="#e8bd62" stroke-width="4"/>
+      <path d="M17 72v18q0 22 47 22t47-22V72" fill="url(#slotViolet)" stroke="#ffe2a0" stroke-width="3"/>
+      <ellipse cx="64" cy="72" rx="47" ry="22" fill="#47304e" stroke="#ffdda0" stroke-width="4"/>
+      <ellipse cx="64" cy="70" rx="32" ry="13" fill="url(#slotGold)" stroke="#fff4ce" stroke-width="2"/>
+      <ellipse cx="64" cy="68" rx="23" ry="8" fill="#6a3d70" stroke="#fff0b0" stroke-width="2"/>
+      <path d="M22 72v16m13-25v22m58-22v22m13-13v16" stroke="#fff1b7" stroke-width="5"/>
+      <path d="m64 57 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1 4-8Z" fill="#fff0a8"/>
+    </symbol>
+    <symbol id="wild" viewBox="0 0 128 128">
+      <circle cx="64" cy="64" r="57" fill="#24152d" stroke="#cf88ff" stroke-width="4"/>
+      <path d="M18 52 28 17l23 24 13-32 14 32 22-24 10 35-17 9H35l-17-9Z" fill="url(#slotViolet)" stroke="#ffe7ad" stroke-width="2"/>
+      <path d="M28 52q36-21 72 0l-7 38q-3 22-29 29-26-7-29-29l-7-38Z" fill="#d9c6eb" stroke="#fff0c1" stroke-width="2"/>
+      <path d="m31 68 27 5-13 10-16-4 2-11Zm39 5 27-5 2 11-16 4-13-10Z" fill="#291b37"/>
+      <path d="m37 69 14 3-9 4-5-7Zm40 3 14-3-5 7-9-4Z" fill="#72edff"/>
+      <path d="m64 76-5 20 6 4 7-4-8-20Z" fill="#72456c" stroke="#47324f" stroke-width="2"/>
+      <path d="M51 108q13-9 26 0" stroke="#502848" stroke-width="3" stroke-linecap="round"/>
+      <path d="M18 100h16m60 0h16M64 7v11" stroke="#fff0ba" stroke-width="2"/>
+    </symbol>
+    <symbol id="scatter" viewBox="0 0 128 128">
+      <circle cx="64" cy="64" r="54" fill="#352615" stroke="url(#slotGold)" stroke-width="4"/>
+      <circle cx="64" cy="64" r="44" fill="#503924" stroke="#fff0ba" stroke-opacity=".7" stroke-width="2"/>
+      <path d="m64 19 11 29 30 1-23 19 8 29-26-17-26 17 8-29-23-19 30-1 11-29Z" fill="url(#slotGold)" stroke="#fff4cb" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="64" cy="65" r="13" fill="#fff1b5"/>
+      <path d="M64 44v42m-20-21h40" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+    </symbol>
+    <symbol id="multiplier" viewBox="0 0 128 128">
+      <circle cx="64" cy="64" r="55" fill="#142d2d" stroke="#6ce2b1" stroke-width="4"/>
+      <circle cx="64" cy="64" r="44" fill="none" stroke="#ffe08b" stroke-opacity=".75" stroke-width="2" stroke-dasharray="3 7"/>
+      <path d="m67 16 29 48-30 47-31-47 32-48Z" fill="url(#slotJade)" stroke="#e3fff1" stroke-width="3"/>
+      <path d="M64 24v78m-19-38 19-16 20 16-20 18-19-18Z" stroke="#e8fff4" stroke-opacity=".8" stroke-width="3" stroke-linejoin="round"/>
+      <text x="64" y="72" fill="#fff4bb" font-family="Arial,sans-serif" font-size="21" font-weight="900" text-anchor="middle">×</text>
+      <path d="m102 25 5 9 10 2-7 7 2 10-10-5-9 5 2-10-8-7 11-2 4-9Z" fill="url(#slotGold)"/>
+    </symbol>
+    <symbol id="vault" viewBox="0 0 128 128">
+      <path d="M18 44q0-24 22-24h48q22 0 22 24v13H18V44Z" fill="url(#slotGold)" stroke="#fff0b7" stroke-width="3"/>
+      <path d="M13 53h102v57H13V53Z" fill="url(#slotBlue)" stroke="#fff0b7" stroke-width="4"/>
+      <path d="M23 63h82v37H23V63Z" fill="#162333" stroke="#dbe9ff" stroke-width="2"/>
+      <circle cx="64" cy="81" r="15" fill="url(#slotGold)" stroke="#fff3c3" stroke-width="3"/>
+      <circle cx="64" cy="81" r="5" fill="#242b33"/>
+      <path d="M64 61v-7m0 54v-7M44 81h-7m54 0h-7m-34-14-5-5m39 39-5-5m0-29 5-5m-39 39 5-5" stroke="#fff0b8" stroke-width="3" stroke-linecap="round"/>
+      <path d="M27 29h74M31 36h66" stroke="#fff6d8" stroke-opacity=".65" stroke-width="2"/>
+    </symbol>
+  </defs>
+</svg>

@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles/main.css">
+  <link rel="stylesheet" href="/styles/slot.css">
 </head>
 <body>
   <div id="auth-screen" class="auth-screen">
@@ -56,6 +57,7 @@
     <aside class="sidebar">
       <div class="side-label">DEINE STADT</div>
       <button class="nav-btn active" data-view="city"><span>⌂</span> Stadtübersicht</button>
+      <button class="nav-btn casino-nav" data-view="casino"><span>♠</span> The Grand</button>
       <button class="nav-btn" data-view="bank"><span>▤</span> Imperial Bank</button>
       <button class="nav-btn" data-view="missions"><span>◈</span> Aufträge <b class="nav-pill">3</b></button>
       <button class="nav-btn" data-view="inventory"><span>▦</span> Inventar</button>
@@ -80,7 +82,7 @@
             <div class="city-grid"></div>
             <div class="road road-a"></div><div class="road road-b"></div>
             <button class="building b-bank" data-open="bank"><span class="building-glow"></span><span class="building-icon">▤</span><b>IMPERIAL BANK</b><small>Deine Schulden</small></button>
-            <button class="building b-casino" data-open="missions"><span class="building-icon">♠</span><b>THE GRAND</b><small>Casino District</small></button>
+            <button class="building b-casino" data-open="casino"><span class="building-icon">♠</span><b>THE GRAND</b><small>Jackpot & Freispiele</small></button>
             <button class="building b-office" data-open="properties"><span class="building-icon">▥</span><b>BUSINESS TOWER</b><small>Investments</small></button>
             <button class="building b-shop" data-open="shop"><span class="building-icon">◇</span><b>TECH & GADGETS</b><small>Upgrade Store</small></button>
             <div class="building b-residential"><span class="building-icon">⌂</span><b>RESIDENCES</b><small>Coming soon</small></div>
@@ -91,9 +93,69 @@
           <div class="map-legend"><span><i class="legend-dot gold"></i> Interaktive Gebäude</span><span><i class="legend-dot blue"></i> Deine Standorte</span><span>Gebäude anklicken, um einzutreten</span></div>
         </div>
         <div class="dashboard-grid">
-          <article class="panel welcome-panel"><div class="panel-top"><span class="eyebrow">DEIN NÄCHSTER SCHRITT</span><span class="tag">STARTPHASE</span></div><h2>Mach den ersten Deal.</h2><p class="muted">Erledige Aufträge, verdiene dein erstes Kapital und beginne, deinen Bankkredit zurückzuzahlen.</p><button class="btn primary" data-go="missions">Aufträge ansehen <span>→</span></button></article>
+          <article class="panel welcome-panel"><div class="panel-top"><span class="eyebrow">DEIN NÄCHSTER SCHRITT</span><span class="tag">THE GRAND</span></div><h2>Jage den Mega-Jackpot.</h2><p class="muted">Spiele mit virtuellem Guthaben, sammle Freispiele und bringe deinen Gewinn anschließend zur Imperial Bank.</p><button class="btn primary" data-go="casino">Zum Casino <span>→</span></button></article>
           <article class="panel debt-panel"><div class="panel-top"><span class="eyebrow">BANK / KREDITSTATUS</span><span class="tag danger">OFFEN</span></div><div class="debt-number" id="debt-small">10,00 Mrd. €</div><div class="progress"><i id="debt-progress" style="width:0.25%"></i></div><div class="split-meta"><span>Tilgungsfortschritt</span><b id="debt-percent">0,25 %</b></div><button class="text-btn" data-go="bank">Zur Bank →</button></article>
           <article class="panel online-panel"><div class="panel-top"><span class="eyebrow">CITY NETWORK</span><span class="live-tag"><i></i> LIVE</span></div><div class="online-big" id="online-big">1</div><p class="muted">Spieler aktuell online</p><div class="mini-avatars"><span>EC</span><span>+</span><small>Deine Stadt wächst.</small></div></article>
+        </div>
+      </section>
+
+      <section id="view-casino" class="view">
+        <div class="page-heading casino-heading">
+          <div><p class="eyebrow">THE GRAND / HIGH STAKES</p><h1>Der Jackpot wartet.</h1><p class="muted">Jeder Treffer landet auf deinem Guthaben. Der große Gewinn kann deine Schulden tilgen.</p></div>
+          <div class="casino-prize"><span>MEGA-JACKPOT</span><strong id="slot-jackpot">12.500.000.000 €</strong><small>6+ KÖNIGE · MAXIMALER EINSATZ</small></div>
+        </div>
+        <div class="casino-layout">
+          <div class="slot-machine">
+            <div class="slot-machine-heading">
+              <span class="casino-emblem">♠</span>
+              <div><strong>EMPIRE FORTUNE</strong><small>6 WALZEN · 5 REIHEN · VIRTUELLES SPIELGELD</small></div>
+              <span class="casino-emblem">♠</span>
+            </div>
+            <div class="slot-readouts">
+              <div><span>FREISPIELE</span><strong id="slot-free-count">0</strong></div>
+              <div><span>MULTIPLIKATOR</span><strong id="slot-multiplier">×1</strong></div>
+              <div><span>LETZTER GEWINN</span><strong id="slot-last-win">0 €</strong></div>
+            </div>
+            <div class="slot-board-frame">
+              <div class="slot-board-lights" aria-hidden="true"></div>
+              <div id="slot-board" class="slot-board" role="img" aria-label="Spielautomat mit sechs Walzen und fünf Reihen"></div>
+            </div>
+            <div class="slot-result-row">
+              <p id="slot-result" aria-live="polite">Wähle deinen Einsatz und dreh die Walzen.</p>
+              <span id="slot-win-total">BEREIT</span>
+            </div>
+            <div class="slot-controls">
+              <div class="slot-bet-picker" id="slot-bet-options">
+                <span>EINSATZ</span>
+                <button type="button" data-bet="25000">25 Tsd.</button>
+                <button type="button" data-bet="50000">50 Tsd.</button>
+                <button type="button" data-bet="100000">100 Tsd.</button>
+                <button type="button" class="selected" data-bet="250000">250 Tsd.</button>
+              </div>
+              <button id="slot-spin" class="btn slot-spin-button" type="button">
+                <span class="spin-glyph">↻</span><span class="spin-label">DREHEN</span>
+              </button>
+            </div>
+            <p class="slot-disclaimer">Nur virtuelles Spielgeld · Kein Echtgeld · Gewinne werden deinem Spielguthaben gutgeschrieben</p>
+          </div>
+          <aside class="slot-sidebar">
+            <article class="slot-feature-card">
+              <span class="eyebrow">DEIN WEG ZUR TILGUNG</span>
+              <h2>Gewinnen. Abheben. Schulden senken.</h2>
+              <p>Der Jackpot wird direkt deinem Guthaben gutgeschrieben. Wechsle danach zur Imperial Bank und tilge einen Betrag deiner Wahl.</p>
+              <button class="btn secondary full" type="button" data-go="bank">Zur Imperial Bank <span>→</span></button>
+            </article>
+            <article class="slot-rules-card">
+              <div class="slot-side-heading"><span>SYMBOL-LEGENDE</span><small>5+ VERBUNDENE</small></div>
+              <div id="slot-legend" class="slot-legend"></div>
+              <div class="slot-special-rules">
+                <p><b>3+ STERNE</b><span>8 Freispiele, zusätzliche Sterne geben +2.</span></p>
+                <p><b>3+ TRESORE</b><span>Schatzbonus auf deinen Einsatz.</span></p>
+                <p><b>5 KÖNIGE</b><span>Grand Jackpot · ×5.000 Einsatz</span></p>
+                <p><b>6+ KÖNIGE</b><span>Mega-Jackpot · ×50.000 Einsatz</span></p>
+              </div>
+            </article>
+          </aside>
         </div>
       </section>
 
@@ -135,6 +197,7 @@
     </main>
     <div id="toast" class="toast"></div>
   </div>
+  <svg id="slot-sprite-host" class="slot-sprite-library" aria-hidden="true" focusable="false"></svg>
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/scripts/app.js"></script>
 </body>

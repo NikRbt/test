@@ -1,9 +1,10 @@
 const express = require("express");
 const db = require("../database/db");
 const { applyInterest, repayDebt } = require("../services/bank");
-const { addCash } = require("../services/economy");
+const { addCash, spendCash } = require("../services/economy");
 const { ITEMS, listInventory, buyItem } = require("../services/inventory");
 const { getLeaderboard } = require("../services/leaderboard");
+const { BET_OPTIONS, createGrid, resolveSpin } = require("../services/slot");
 
 const router = express.Router();
 const missions = {
@@ -22,6 +23,11 @@ function snapshot(userId) {
   const user = db.prepare("SELECT id, username, cash, debt, level, xp FROM users WHERE id = ?").get(userId);
   return { ...user, netWorth: user.cash - user.debt };
 }
+function slotProgress(userId) {
+  db.prepare("INSERT OR IGNORE INTO slot_progress (user_id) VALUES (?)").run(userId);
+  return db.prepare("SELECT free_spins, free_multiplier, free_spins_played, free_bet FROM slot_progress WHERE user_id = ?")
+    .get(userId);
+}
 
 router.use(requireUser);
 
@@ -37,6 +43,83 @@ router.get("/state", (req, res) => {
       available: Date.now() >= (completions.get(`${user.id}:${key}`) || 0)
     }))
   });
+});
+
+router.get("/slot", (req, res) => {
+  const userId = req.session.userId;
+  const progress = slotProgress(userId);
+  res.json({
+    user: snapshot(userId),
+    slot: { ...progress, betOptions: BET_OPTIONS, previewGrid: createGrid() }
+  });
+});
+
+router.post("/slot/spin", (req, res) => {
+  const requestedBet = Number(req.body && req.body.bet);
+  if (!BET_OPTIONS.includes(requestedBet)) {
+    return res.status(400).json({ error: "Bitte wähle einen gültigen Einsatz." });
+  }
+
+  const userId = req.session.userId;
+  try {
+    const result = db.transaction(() => {
+      applyInterest(userId);
+      const progress = slotProgress(userId);
+      const isFreeSpin = progress.free_spins > 0;
+      const bet = isFreeSpin ? progress.free_bet : requestedBet;
+
+      if (!isFreeSpin) {
+        spendCash(userId, bet, "slot_bet", "Einsatz: The Grand");
+      }
+
+      const spin = resolveSpin({
+        bet,
+        multiplier: isFreeSpin ? progress.free_multiplier : 1
+      });
+      if (spin.totalWin > 0) {
+        addCash(userId, spin.totalWin, spin.jackpot ? "slot_jackpot" : "slot_win",
+          spin.jackpot ? `${spin.jackpotTier}-Jackpot: The Grand` : "Gewinn: The Grand");
+      }
+
+      let freeSpins = Math.max(0, progress.free_spins - (isFreeSpin ? 1 : 0));
+      let freeMultiplier = progress.free_multiplier;
+      let freeSpinsPlayed = progress.free_spins_played + (isFreeSpin ? 1 : 0);
+      let freeBet = isFreeSpin ? progress.free_bet : 0;
+
+      if (isFreeSpin && freeSpinsPlayed % 3 === 0) {
+        freeMultiplier = Math.min(5, freeMultiplier + 1);
+      }
+      if (spin.freeSpinsAward > 0) {
+        if (freeSpins === 0) {
+          freeMultiplier = 2;
+          freeSpinsPlayed = 0;
+          freeBet = bet;
+        }
+        freeSpins += spin.freeSpinsAward;
+      }
+      if (freeSpins === 0) {
+        freeMultiplier = 1;
+        freeSpinsPlayed = 0;
+        freeBet = 0;
+      }
+      db.prepare(`
+        UPDATE slot_progress
+        SET free_spins = ?, free_multiplier = ?, free_spins_played = ?, free_bet = ?
+        WHERE user_id = ?
+      `).run(freeSpins, freeMultiplier, freeSpinsPlayed, freeBet, userId);
+
+      return {
+        user: snapshot(userId),
+        slot: slotProgress(userId),
+        bet,
+        isFreeSpin,
+        ...spin
+      };
+    })();
+    res.json(result);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
 });
 
 router.post("/mission/:key", (req, res) => {
