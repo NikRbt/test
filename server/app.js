@@ -5,6 +5,7 @@ const helmet = require("helmet");
 const session = require("express-session");
 const SQLiteStoreFactory = require("connect-sqlite3");
 const authRoutes = require("./routes/auth");
+const financeRoutes = require("./routes/finance");
 
 const SQLiteStore = SQLiteStoreFactory(session);
 const app = express();
@@ -30,6 +31,7 @@ const sessionMiddleware = session({
 app.use(sessionMiddleware);
 
 app.use("/api/auth", authRoutes);
+app.use("/api/finance", financeRoutes);
 app.use(express.static(path.join(__dirname, "..", "client", "dist")));
 
 app.get("/health", (_req, res) => res.json({ ok: true, name: "Empire City" }));

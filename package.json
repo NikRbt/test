@@ -1,8 +1,8 @@
 {
-  "name": "empire-city",
+  "name": "finanzraum",
   "version": "0.1.0",
   "private": true,
-  "description": "Empire City account and authentication starter",
+  "description": "Persönliche Finanzübersicht mit anpassbaren Buchungen und Diagrammen",
   "main": "server/app.js",
   "scripts": {
     "build": "vite build",
@@ -10,10 +10,13 @@
     "dev": "npm run build && node --watch server/app.js",
     "test": "node --test"
   },
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "better-sqlite3": "^11.8.1",
+    "chart.js": "^4.6.3",
     "connect-sqlite3": "^0.9.15",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",

@@ -1,6 +1,6 @@
-# EMPIRE CITY
+# Finanzraum
 
-Ein schlankes Konto-Grundgerüst mit Registrierung, Login und persistenten Sitzungen. Spiel- und Wirtschaftsfunktionen sind vorerst entfernt.
+Eine persönliche Finanz-Sandbox mit Einnahmen und Ausgaben, frei ergänzbaren Spalten, Dashboard und automatisch erzeugten Diagrammen. Konten und Buchungen sind voneinander getrennt; angemeldete Benutzer sehen nur ihre eigenen Daten.
 
 ## Voraussetzungen
 
@@ -11,19 +11,28 @@ Ein schlankes Konto-Grundgerüst mit Registrierung, Login und persistenten Sitzu
 
 ```bash
 npm install
-cp .env.example .env
+Copy-Item .env.example .env
 npm start
 ```
 
-Unter Windows PowerShell statt `cp`:
+Unter Linux/Ubuntu statt `Copy-Item`:
 
-```powershell
-Copy-Item .env.example .env
+```bash
+cp .env.example .env
 ```
 
-Öffne danach `http://localhost:3000`.
+Setze in `.env` ein eigenes, langes `SESSION_SECRET` und öffne danach `http://localhost:3000`.
 
-`SESSION_SECRET` sollte vor dem öffentlichen Betrieb als Umgebungsvariable gesetzt werden. SQLite-Daten liegen unter `data/`. Beim ersten Start nach diesem Umbau werden vorhandene Benutzerkonten samt Passwort-Hashes übernommen; Spieltabellen und spielbezogene Kontofelder werden entfernt.
+## Funktionen
+
+- Registrierung und Login mit Passwort-Hashing und persistenten Sitzungen
+- Einnahmen und Ausgaben erfassen, bearbeiten und löschen
+- Eigene Text-, Zahlen- und Datumsspalten pro Konto hinzufügen
+- Dashboard mit Saldo, Einnahmen-/Ausgabenverlauf und Kategorienübersicht
+- Zeitraumfilter, Suche und Buchungsfilter
+- CSV-Export einschließlich eigener Spalten
+
+Die Diagramme basieren auf den erfassten Buchungen. Es gibt keine automatische Bankanbindung; Einträge werden manuell angelegt.
 
 ## Entwicklung und Tests
 
@@ -32,11 +41,8 @@ npm run dev
 npm test
 ```
 
-## Render-Bereitstellung
+## Daten
 
-- Build Command: `npm install`
-- Start Command: `npm start`
-- Umgebungsvariablen: `NODE_ENV=production` und ein eigener zufälliger `SESSION_SECRET`
-- `PORT` nicht fest setzen; Render stellt ihn bereit.
+SQLite-Dateien liegen unter `data/`. Buchungen und Spalten werden mit einer Benutzer-ID gespeichert. Der erste Start nach dem Wechsel vom Spiel-Prototyp übernimmt bestehende Benutzerkonten samt Passwort-Hashes und entfernt spielbezogene Tabellen. Neue Finanzdaten bleiben bei weiteren Starts erhalten.
 
-Render-Dateisysteme sind standardmäßig nicht persistent. Ohne Persistent Disk gehen Konten und Sitzungen bei Neustarts oder Deployments verloren.
+Für ein öffentliches Deployment muss das Dateisystem persistent sein, sonst gehen Konten und Buchungen bei Neustarts verloren. Setze außerdem `NODE_ENV=production` und ein eigenes zufälliges `SESSION_SECRET`.

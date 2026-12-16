@@ -3,26 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101820">
-  <title>Empire City – Konto</title>
+  <meta name="theme-color" content="#16211b">
+  <title>Finanzraum – Dein Geld im Überblick</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles/auth.css">
+  <link rel="stylesheet" href="/styles/finance.css">
 </head>
 <body>
   <main id="auth-screen" class="auth-screen">
     <section class="auth-art">
       <div class="auth-copy">
-        <div class="brand-mark">EC<span>•</span></div>
-        <p class="eyebrow">EMPIRE CITY</p>
-        <h1>Dein Konto.<br><em>Dein Bereich.</em></h1>
-        <p class="muted">Melde dich an oder erstelle ein Konto, um weiterzumachen.</p>
+        <div class="brand-mark">FR<span>•</span></div>
+        <p class="eyebrow">FINANZRAUM / PERSÖNLICH</p>
+        <h1>Dein Geld.<br><em>Dein Überblick.</em></h1>
+        <p class="muted">Einnahmen, Ausgaben und eigene Datenfelder an einem Ort. So flexibel wie dein Alltag.</p>
       </div>
     </section>
     <section class="auth-panel">
       <div id="auth-form-view" class="auth-form">
-        <div class="brand-line"><span class="brand-mark small">EC<span>•</span></span><span>EMPIRE CITY</span></div>
+        <div class="brand-line"><span class="brand-mark small">FR<span>•</span></span><span>FINANZRAUM</span></div>
         <div class="auth-tabs">
           <button class="tab active" data-auth="login" type="button">Anmelden</button>
           <button class="tab" data-auth="register" type="button">Konto erstellen</button>
@@ -35,18 +36,106 @@
           <button class="btn primary full" type="submit" id="auth-submit">Anmelden</button>
           <p id="auth-error" class="form-error" role="alert"></p>
         </form>
-        <p class="fineprint">Deine Zugangsdaten werden sicher verarbeitet.</p>
-      </div>
-      <div id="account-view" class="auth-form hidden">
-        <div class="brand-line"><span class="brand-mark small">EC<span>•</span></span><span>EMPIRE CITY</span></div>
-        <p class="eyebrow">KONTO</p>
-        <h2>Du bist angemeldet.</h2>
-        <p class="muted">Angemeldet als <strong id="account-username"></strong>.</p>
-        <button id="logout" class="btn secondary full" type="button">Abmelden</button>
-        <p id="account-error" class="form-error" role="alert"></p>
+        <p class="fineprint">Deine Finanzdaten sind nur für dich sichtbar.</p>
       </div>
     </section>
   </main>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <a class="app-brand" href="#dashboard" aria-label="Finanzraum Startseite">
+        <span class="brand-mark small">FR<span>•</span></span><span>FINANZRAUM</span>
+      </a>
+      <p class="side-label">ÜBERSICHT</p>
+      <nav class="main-nav" aria-label="Hauptnavigation">
+        <button class="nav-btn active" type="button" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+        <button class="nav-btn" type="button" data-view="entries"><span class="nav-icon">▤</span>Buchungen</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span class="privacy-dot"></span><span>Deine Daten bleiben in deinem Konto.</span></div>
+        <div class="profile-row"><span class="profile-avatar" id="profile-initial">F</span><span class="profile-name" id="profile-name">Nutzer</span><button id="logout" class="logout-btn" type="button" title="Abmelden" aria-label="Abmelden">↗</button></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark small">FR<span>•</span></span><span>FINANZRAUM</span></div>
+        <div class="topbar-spacer"></div>
+        <button class="btn primary add-entry-top" type="button" data-new-entry><span aria-hidden="true">＋</span> Buchung hinzufügen</button>
+      </header>
+      <div class="content-wrap">
+        <section class="workspace-view active" id="view-dashboard">
+          <div class="page-heading">
+            <div><p class="eyebrow">PERSÖNLICHE FINANZEN</p><h1>Dashboard</h1><p class="muted">Alles Wichtige zu deinen Einnahmen und Ausgaben.</p></div>
+            <label class="period-select">Zeitraum<select id="period-filter"><option value="90">Letzte 90 Tage</option><option value="365" selected>Letzte 12 Monate</option><option value="all">Gesamter Zeitraum</option></select></label>
+          </div>
+          <div class="summary-grid">
+            <article class="summary-card balance-card"><div class="summary-label"><span class="summary-mark">↗</span>Saldo im Zeitraum</div><strong id="balance-total">0,00 €</strong><small>Alle Einnahmen abzüglich Ausgaben</small></article>
+            <article class="summary-card"><div class="summary-label"><span class="summary-mark income-mark">＋</span>Einnahmen</div><strong id="income-total">0,00 €</strong><small id="income-count">0 Buchungen</small></article>
+            <article class="summary-card"><div class="summary-label"><span class="summary-mark expense-mark">−</span>Ausgaben</div><strong id="expense-total">0,00 €</strong><small id="expense-count">0 Buchungen</small></article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="chart-panel cashflow-panel">
+              <div class="panel-heading"><div><h2>Geldfluss</h2><p class="muted">Einnahmen und Ausgaben im Zeitverlauf</p></div><span class="chart-key"><i class="key-income"></i>Einnahmen <i class="key-expense"></i>Ausgaben</span></div>
+              <div class="chart-frame"><canvas id="cashflow-chart" aria-label="Monatlicher Geldfluss"></canvas><div id="cashflow-empty" class="chart-empty hidden">Noch keine Buchungen in diesem Zeitraum.</div></div>
+            </section>
+            <section class="chart-panel category-panel">
+              <div class="panel-heading"><div><h2>Ausgaben nach Kategorie</h2><p class="muted">Wohin dein Geld fließt</p></div></div>
+              <div class="category-chart-frame"><canvas id="category-chart" aria-label="Ausgaben nach Kategorie"></canvas><div id="category-empty" class="chart-empty hidden">Noch keine Ausgaben erfasst.</div></div>
+              <div id="category-legend" class="category-legend"></div>
+            </section>
+          </div>
+          <section class="recent-panel">
+            <div class="section-heading"><div><h2>Letzte Buchungen</h2><p class="muted">Deine zuletzt erfassten Einträge</p></div><button class="text-action" type="button" data-view="entries">Alle Buchungen <span>→</span></button></div>
+            <div id="recent-entries" class="recent-list"></div>
+            <div id="recent-empty" class="empty-state hidden"><span class="empty-icon">＋</span><strong>Dein Finanzüberblick beginnt hier.</strong><p>Trage eine Einnahme oder Ausgabe ein. Dein Dashboard aktualisiert sich automatisch.</p><button class="btn secondary" type="button" data-new-entry>Erste Buchung eintragen</button></div>
+          </section>
+        </section>
+
+        <section class="workspace-view" id="view-entries">
+          <div class="page-heading entries-heading">
+            <div><p class="eyebrow">DEINE DATEN / BUCHUNGEN</p><h1>Buchungen</h1><p class="muted">Erfasse deinen Geldfluss und ergänze eigene Spalten für deinen Alltag.</p></div>
+            <div class="heading-actions"><button id="export-csv" class="btn secondary" type="button"><span aria-hidden="true">↓</span> CSV exportieren</button><button id="add-column" class="btn secondary" type="button"><span aria-hidden="true">＋</span> Spalte hinzufügen</button></div>
+          </div>
+          <div class="table-toolbar">
+            <label class="search-field"><span aria-hidden="true">⌕</span><input id="entry-search" type="search" placeholder="Buchungen durchsuchen" aria-label="Buchungen durchsuchen"></label>
+            <label class="filter-select"><span class="sr-only">Art filtern</span><select id="type-filter"><option value="all">Alle Buchungen</option><option value="income">Einnahmen</option><option value="expense">Ausgaben</option></select></label>
+            <span class="result-count" id="result-count">0 Einträge</span>
+          </div>
+          <div class="table-frame"><table class="entries-table"><thead id="entries-head"></thead><tbody id="entries-body"></tbody></table><div id="entries-empty" class="table-empty hidden"><span class="empty-icon">▤</span><strong>Noch keine Buchungen</strong><p>Erstelle deine erste Buchung oder füge zuerst eine eigene Spalte hinzu.</p><button class="btn primary" type="button" data-new-entry>Buchung hinzufügen</button></div><div id="entries-filter-empty" class="table-empty hidden"><strong>Keine passenden Buchungen</strong><p>Ändere den Suchbegriff oder den gewählten Filter.</p></div></div>
+          <p class="table-hint"><span>＋</span> Eigene Spalten hinzufügen und Buchungen um Notizen, Zahlungswege oder beliebige weitere Werte ergänzen.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="entry-dialog" class="modal-dialog">
+    <form id="entry-form" class="modal-form">
+      <div class="modal-heading"><div><p class="eyebrow">FINANZRAUM / EINTRAG</p><h2 id="entry-dialog-title">Buchung hinzufügen</h2></div><button class="close-btn" type="button" data-close-dialog="entry-dialog" aria-label="Dialog schließen">×</button></div>
+      <div class="form-grid">
+        <label class="field-span">Art der Buchung<span class="segmented-control"><label><input type="radio" name="type" value="expense" checked><span class="expense-choice">− Ausgabe</span></label><label><input type="radio" name="type" value="income"><span class="income-choice">＋ Einnahme</span></label></span></label>
+        <label>Datum<input id="entry-date" name="date" type="date" required></label>
+        <label>Betrag<input id="entry-amount" name="amount" type="number" min="0.01" max="1000000000" step="0.01" placeholder="0,00" required></label>
+        <label>Kategorie<input id="entry-category" name="category" maxlength="80" placeholder="z. B. Wohnen" required></label>
+        <label>Beschreibung<input id="entry-description" name="description" maxlength="300" placeholder="Optional"></label>
+      </div>
+      <div id="custom-entry-fields" class="form-grid custom-entry-fields"></div>
+      <p id="entry-error" class="form-error" role="alert"></p>
+      <div class="modal-actions"><button class="btn secondary" type="button" data-close-dialog="entry-dialog">Abbrechen</button><button id="entry-submit" class="btn primary" type="submit">Buchung speichern</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="column-dialog" class="modal-dialog compact-dialog">
+    <form id="column-form" class="modal-form">
+      <div class="modal-heading"><div><p class="eyebrow">TABELLE / ANPASSEN</p><h2>Eigene Spalte</h2></div><button class="close-btn" type="button" data-close-dialog="column-dialog" aria-label="Dialog schließen">×</button></div>
+      <p class="muted modal-intro">Erweitere deine Buchungen mit einem Feld, das zu deinem System passt.</p>
+      <label>Spaltenname<input id="column-label" maxlength="40" placeholder="z. B. Zahlungsweg" required></label>
+      <label>Datentyp<select id="column-type"><option value="text">Text</option><option value="number">Zahl</option><option value="date">Datum</option></select></label>
+      <p id="column-error" class="form-error" role="alert"></p>
+      <div class="modal-actions"><button class="btn secondary" type="button" data-close-dialog="column-dialog">Abbrechen</button><button class="btn primary" type="submit">Spalte erstellen</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/scripts/app.js"></script>
 </body>
 </html>
