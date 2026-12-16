@@ -55,6 +55,17 @@ npm run dev
 npm test
 ```
 
+## Render-Bereitstellung
+
+Render als Web Service mit dem Projektordner als Root-Verzeichnis anlegen:
+
+- Build Command: `npm install`
+- Start Command: `npm start`
+- Umgebungsvariablen: `NODE_ENV=production` und ein eigener zufälliger `SESSION_SECRET`
+- `PORT` nicht fest setzen; Render stellt ihn bereit.
+
+Die SQLite-Daten liegen unter `data/`. Render-Dateisysteme sind standardmäßig nicht persistent; ohne Persistent Disk gehen Konten und Sitzungen bei Neustarts oder Deployments verloren.
+
 ## Projektstruktur
 
 ```text
