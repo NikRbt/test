@@ -492,7 +492,7 @@ function fitReels() {
       cell.style.height = `${height}px`;
       const art = cell.querySelector(".symbol-art");
       if (art) {
-        const size = Math.max(0, Math.min(cell.clientWidth * .82, height * .66, 112));
+        const size = Math.max(0, Math.min(cell.clientWidth * .92, height * .8, 120));
         art.style.width = `${size}px`;
         art.style.height = `${size}px`;
       }
@@ -568,7 +568,7 @@ function startReelSpin() {
   document.querySelectorAll(".slot-reel").forEach((reel, column) => {
     const track = reel.querySelector(".reel-track");
     const height = reel.clientHeight / slotConfig.rows;
-    const fillers = Array.from({ length: 20 }, (_, row) =>
+    const fillers = Array.from({ length: slotConfig.rows }, (_, row) =>
       slotSymbolMarkup(randomSymbolId(), row * slotConfig.columns + column)
     ).join("");
     track.innerHTML = `${fillers}${fillers}`;
@@ -583,7 +583,7 @@ async function stopReels(grid) {
   const reels = [...document.querySelectorAll(".slot-reel")];
   if (!reels.length) return;
   const normalized = normalizeGrid(grid);
-  const fillerCount = 14;
+  const fillerCount = slotConfig.rows;
   reels.forEach((reel, column) => {
     const track = reel.querySelector(".reel-track");
     const height = reel.clientHeight / slotConfig.rows;
@@ -595,7 +595,7 @@ async function stopReels(grid) {
     ).join("");
     track.innerHTML = `${fillers}${finalCells}`;
     track.style.setProperty("--cell-height", `${height}px`);
-    track.style.height = `${(fillerCount + 5) * height}px`;
+    track.style.height = `${(fillerCount + slotConfig.rows) * height}px`;
     track.style.animation = "none";
     track.style.transition = "none";
     track.style.transform = "translateY(0)";

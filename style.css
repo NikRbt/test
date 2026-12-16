@@ -239,6 +239,20 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
     #0d1119;
   box-shadow: inset 0 0 22px #05070b, 0 3px 0 #533d29;
 }
+.slot-board.is-spinning {
+  box-shadow: inset 0 0 34px rgba(90, 144, 255, .18), 0 0 22px rgba(226, 182, 91, .22);
+}
+.slot-board.is-spinning::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(108deg, transparent 34%, rgba(255, 242, 196, .12) 47%, rgba(115, 182, 255, .2) 51%, transparent 64%);
+  transform: translateX(-110%);
+  animation: reelLightSweep .85s ease-in-out infinite;
+}
+@keyframes reelLightSweep { to { transform: translateX(110%); } }
 .slot-reel {
   min-width: 0;
   min-height: 0;
@@ -266,10 +280,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   background: linear-gradient(145deg, rgba(49,44,51,.88), rgba(25,27,36,.95));
 }
 .slot-reel.is-spinning .reel-track {
-  animation: reelSpin .19s linear infinite;
+  animation: reelSpin .22s linear infinite;
 }
 @keyframes reelSpin { to { transform: translateY(-50%); } }
-.slot-reel.is-spinning { filter: blur(.7px) brightness(1.12); }
+.slot-reel.is-spinning { border-color: rgba(235, 206, 133, .4); }
 .slot-board.cascade-drop .slot-reel { animation: cascadeDrop .38s cubic-bezier(.15,.7,.2,1) both; }
 .slot-board.cascade-drop .slot-reel:nth-child(2) { animation-delay: .025s; }
 .slot-board.cascade-drop .slot-reel:nth-child(3) { animation-delay: .05s; }
@@ -299,7 +313,17 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   box-shadow: inset 0 1px rgba(255,255,255,.035), inset 0 -7px 12px rgba(0,0,0,.12);
   transition: filter .2s, transform .2s, background .2s;
 }
+.slot-cell::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--symbol-accent, #c0a76e);
+  opacity: .8;
+}
 .symbol-art { display: grid; flex: 0 0 auto; place-items: center; }
+.slot-cell .symbol-art, .slot-cell strong { position: relative; z-index: 1; }
 .symbol-art svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
 .slot-cell strong {
   display: block;
@@ -313,32 +337,23 @@ button:focus-visible, input:focus-visible, summary:focus-visible {
   text-overflow: clip;
   white-space: nowrap;
 }
-.symbol-queen { background: radial-gradient(ellipse at 50% 30%, rgba(166,112,54,.36), rgba(38,28,31,.96)); }
+.symbol-queen { --symbol-accent: #ffd879; background: radial-gradient(ellipse at 50% 30%, rgba(166,112,54,.44), rgba(38,28,31,.96)); }
 .symbol-queen strong, .symbol-pharaoh strong { color: #ffe294; }
-.symbol-pharaoh { background: radial-gradient(ellipse at 50% 30%, rgba(207,163,66,.31), rgba(35,25,26,.96)); }
-.symbol-anubis { background: radial-gradient(ellipse at 50% 30%, rgba(133,87,197,.42), rgba(24,22,39,.97)); }
+.symbol-pharaoh { --symbol-accent: #fff0a5; background: radial-gradient(ellipse at 50% 30%, rgba(207,163,66,.4), rgba(35,25,26,.96)); }
+.symbol-anubis { --symbol-accent: #c59aff; background: radial-gradient(ellipse at 50% 30%, rgba(133,87,197,.48), rgba(24,22,39,.97)); }
 .symbol-anubis strong { color: #d7b4ff; }
-.symbol-scarab { background: radial-gradient(ellipse at 50% 30%, rgba(52,164,119,.35), rgba(18,34,36,.97)); }
+.symbol-scarab { --symbol-accent: #74e6ae; background: radial-gradient(ellipse at 50% 30%, rgba(52,164,119,.42), rgba(18,34,36,.97)); }
 .symbol-scarab strong { color: #a4f2c8; }
-.symbol-guardian { background: radial-gradient(ellipse at 50% 30%, rgba(57,158,181,.35), rgba(18,29,39,.97)); }
+.symbol-guardian { --symbol-accent: #80e3f0; background: radial-gradient(ellipse at 50% 30%, rgba(57,158,181,.42), rgba(18,29,39,.97)); }
 .symbol-guardian strong { color: #a9eaff; }
-.symbol-chest { background: radial-gradient(ellipse at 50% 30%, rgba(218,139,49,.38), rgba(43,27,24,.97)); }
+.symbol-chest { --symbol-accent: #ffc167; background: radial-gradient(ellipse at 50% 30%, rgba(218,139,49,.46), rgba(43,27,24,.97)); }
 .symbol-chest strong { color: #ffd18a; }
-.symbol-lapis { background: radial-gradient(ellipse at 50% 30%, rgba(28,111,193,.27), rgba(22,29,44,.96)); }
-.symbol-lapis strong { color: #91c8ff; }
-.symbol-ruby { background: radial-gradient(ellipse at 50% 30%, rgba(179,49,78,.28), rgba(42,23,34,.96)); }
+.symbol-lapis { --symbol-accent: #6dcfff; background: radial-gradient(ellipse at 50% 30%, rgba(28,111,193,.4), rgba(15,24,46,.98)); }
+.symbol-lapis strong { color: #b7eaff; }
+.symbol-ruby { --symbol-accent: #ff829b; background: radial-gradient(ellipse at 50% 30%, rgba(179,49,78,.4), rgba(42,23,34,.96)); }
 .symbol-ruby strong { color: #ff9aab; }
-.symbol-ankh { background: radial-gradient(ellipse at 50% 30%, rgba(39,155,158,.26), rgba(20,31,40,.96)); }
+.symbol-ankh { --symbol-accent: #72e1d7; background: radial-gradient(ellipse at 50% 30%, rgba(39,155,158,.36), rgba(20,31,40,.96)); }
 .symbol-ankh strong { color: #8fe6dc; }
-.symbol-pharaoh .symbol-art svg { animation: royalGlow 3s ease-in-out infinite alternate; }
-.symbol-queen .symbol-art svg { filter: drop-shadow(0 0 8px rgba(255,209,111,.3)); }
-.symbol-scarab .symbol-art svg { animation: scarabHover 2.8s ease-in-out infinite alternate; }
-.symbol-anubis .symbol-art svg { animation: anubisPulse 2.6s ease-in-out infinite alternate; }
-.symbol-guardian .symbol-art svg { filter: drop-shadow(0 0 8px rgba(109,224,237,.36)); }
-.symbol-chest .symbol-art svg { filter: drop-shadow(0 0 9px rgba(255,177,70,.4)); }
-@keyframes royalGlow { to { filter: drop-shadow(0 0 12px rgba(246,199,95,.5)); } }
-@keyframes scarabHover { to { transform: translateY(-3px) rotate(2deg); } }
-@keyframes anubisPulse { to { filter: drop-shadow(0 0 11px rgba(170,117,231,.42)); } }
 .slot-cell.winning-symbol {
   z-index: 1;
   border-color: #ffe391;
