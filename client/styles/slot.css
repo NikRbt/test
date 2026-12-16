@@ -46,6 +46,9 @@
 .slot-machine-heading div { display: grid; gap: 4px; }
 .slot-machine-heading strong { font: 800 clamp(15px, 2vw, 22px) var(--display); letter-spacing: 3px; text-shadow: 0 0 16px #f5cd7a66; }
 .slot-machine-heading small { color: #ac9a7c; font-size: 8px; letter-spacing: 1.5px; }
+.slot-sound-toggle { width: 34px; height: 34px; flex: 0 0 auto; border: 1px solid #e8c87955; border-radius: 50%; background: #ffffff08; color: #ffe4a0; font-size: 17px; transition: background .16s, color .16s; }
+.slot-sound-toggle:hover { background: #e8c87922; }
+.slot-sound-toggle[aria-pressed="false"] { color: #8d9297; border-color: #ffffff22; }
 .casino-emblem { color: #efc96e; font-size: 24px; text-shadow: 0 0 14px #ebbb5d66; }
 .slot-readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 11px; }
 .slot-readouts > div { min-width: 0; display: grid; justify-items: center; gap: 4px; padding: 8px 5px; border: 1px solid #e8c87922; border-radius: 8px; background: #ffffff06; }
@@ -55,7 +58,7 @@
 .slot-readouts > div:nth-child(3) strong { color: #f0c6ef; font-size: clamp(11px, 1.5vw, 16px); }
 .slot-board-frame { position: relative; overflow: hidden; padding: 9px; border: 2px solid #b98a46; border-radius: 11px; background: linear-gradient(145deg, #201b22, #090e14); box-shadow: inset 0 0 22px #000, 0 0 24px #d5a64924; }
 .slot-board-lights { position: absolute; z-index: 1; inset: 0; pointer-events: none; border: 4px solid transparent; border-radius: 9px; background: linear-gradient(110deg, transparent, #ffdb7c80, transparent) top / 100% 2px no-repeat, linear-gradient(110deg, transparent, #7be4ff75, transparent) bottom / 100% 2px no-repeat; opacity: .7; }
-.slot-board { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(3px, .7vw, 8px); overflow: hidden; padding: 5px; border-radius: 6px; background: #0c1118; }
+.slot-board { --slot-cell-height: clamp(54px, 7.2vw, 92px); position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(3px, .7vw, 8px); overflow: hidden; padding: 5px; border-radius: 6px; background: #0c1118; }
 .slot-board.slot-spinning::after {
   content: "";
   position: absolute;
@@ -67,14 +70,14 @@
   animation: casinoSweep .8s ease-in-out infinite;
 }
 @keyframes casinoSweep { to { transform: translateX(110%); } }
-.slot-reel { min-width: 0; overflow: hidden; border: 1px solid #e6c46c24; border-radius: 6px; background: #131921; }
+.slot-reel { min-width: 0; height: calc(var(--slot-cell-height) * 5 + 2px); overflow: hidden; border: 1px solid #e6c46c24; border-radius: 6px; background: #131921; }
 .slot-reel-track { display: flex; flex-direction: column; width: 100%; will-change: transform; }
 .slot-reel.is-spinning .slot-reel-track { animation: casinoReel .18s linear infinite; }
 .slot-reel.is-spinning { border-color: #e9c87588; }
 @keyframes casinoReel { to { transform: translateY(-50%); } }
 .slot-cell {
   position: relative;
-  height: clamp(54px, 7.2vw, 92px);
+  height: var(--slot-cell-height);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -160,7 +163,7 @@
   .slot-machine { padding: 12px; }
   .slot-sidebar { gap: 8px; }
   .slot-feature-card, .slot-rules-card { padding: 12px; }
-  .slot-cell { height: clamp(50px, 7.8vw, 76px); }
+  .slot-board { --slot-cell-height: clamp(50px, 7.8vw, 76px); }
 }
 @media (max-width: 760px) {
   .casino-heading { align-items: stretch; flex-direction: column; gap: 12px; }
@@ -169,7 +172,7 @@
   .casino-prize strong { grid-column: 2; grid-row: 1 / span 2; font-size: 17px; }
   .casino-layout { grid-template-columns: 1fr; }
   .slot-sidebar { grid-template-columns: 1fr 1fr; align-items: start; }
-  .slot-cell { height: clamp(44px, 11vw, 68px); }
+  .slot-board { --slot-cell-height: clamp(44px, 11vw, 68px); }
   .slot-symbol-art { width: min(86%, 58px); height: min(76%, 52px); }
   .slot-bet-picker { gap: 4px; }
   .slot-bet-picker button { padding: 6px; }
@@ -184,7 +187,7 @@
   .slot-readouts > div { padding: 7px 3px; }
   .slot-board-frame { padding: 5px; }
   .slot-board { gap: 2px; padding: 3px; }
-  .slot-cell { height: clamp(40px, 11vw, 54px); }
+  .slot-board { --slot-cell-height: clamp(40px, 11vw, 54px); }
   .slot-symbol-art { width: 88%; height: 72%; }
   .slot-cell strong { font-size: 6px; }
   .slot-controls { align-items: stretch; flex-direction: column; }

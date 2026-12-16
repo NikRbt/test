@@ -21,6 +21,8 @@ export function initSlot({ api, money, onUser, toast }) {
   let currentUser = null;
   let slot = null;
   let selectedBet = 250000;
+  let soundEnabled = true;
+  let audioContext = null;
 
   function characterArt(id) {
     const symbol = SYMBOL_BY_ID[id] ? id : "city";
@@ -114,6 +116,43 @@ export function initSlot({ api, money, onUser, toast }) {
     document.querySelector("#slot-win-total").textContent = winText || "BEREIT";
   }
 
+  function updateSoundButton() {
+    const button = document.querySelector("#slot-sound-toggle");
+    button.textContent = soundEnabled ? "♫" : "♪";
+    button.setAttribute("aria-label", soundEnabled ? "Soundeffekte ausschalten" : "Soundeffekte einschalten");
+    button.setAttribute("aria-pressed", String(soundEnabled));
+  }
+
+  function playTone(frequency, duration = 0.08, type = "sine", volume = 0.025, delay = 0) {
+    if (!soundEnabled) return;
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+      soundEnabled = false;
+      updateSoundButton();
+      toast("Dein Browser unterstützt keine Soundeffekte.", true);
+      return;
+    }
+
+    try {
+      if (!audioContext) audioContext = new AudioContextConstructor();
+      const startsAt = audioContext.currentTime + delay;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, startsAt);
+      gain.gain.setValueAtTime(volume, startsAt);
+      gain.gain.exponentialRampToValueAtTime(0.001, startsAt + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(startsAt);
+      oscillator.stop(startsAt + duration);
+    } catch (error) {
+      soundEnabled = false;
+      updateSoundButton();
+      toast(`Soundeffekt nicht verfügbar: ${error.message}`, true);
+    }
+  }
+
   function randomSymbol() {
     return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)].id;
   }
@@ -132,10 +171,22 @@ export function initSlot({ api, money, onUser, toast }) {
     });
   }
 
-  function stopSpinAnimation() {
+  async function stopSpinAnimation(grid) {
     const board = document.querySelector("#slot-board");
+    const normalized = safeGrid(grid);
+    const reels = Array.from(board.querySelectorAll(".slot-reel"));
+    for (let column = 0; column < reels.length; column += 1) {
+      const reel = reels[column];
+      reel.classList.remove("is-spinning");
+      const track = reel.querySelector(".slot-reel-track");
+      track.style.animationDelay = "";
+      track.innerHTML = normalized.map((row, rowIndex) =>
+        cellMarkup(row[column], rowIndex * COLUMNS + column)
+      ).join("");
+      playTone(270 + column * 48, 0.07, "triangle", 0.018);
+      if (column < reels.length - 1) await sleep(85);
+    }
     board.classList.remove("slot-spinning");
-    board.querySelectorAll(".slot-reel").forEach(reel => reel.classList.remove("is-spinning"));
   }
 
   function showFeature(symbolId, title, caption, kind) {
@@ -180,14 +231,15 @@ export function initSlot({ api, money, onUser, toast }) {
     setResult(slot.free_spins > 0 ? "Dein Freispiel startet …" : "Die Walzen drehen …");
     updateReadouts();
     startSpinAnimation();
+    playTone(115, 0.22, "sawtooth", 0.012);
 
     try {
       const data = await api("/api/game/slot/spin", {
         method: "POST",
         body: { bet: selectedBet }
       });
-      await sleep(Math.max(0, 1250 - (Date.now() - startedAt)));
-      stopSpinAnimation();
+      await sleep(Math.max(0, 650 - (Date.now() - startedAt)));
+      await stopSpinAnimation(data.initialGrid);
 
       if (!data.cascades.length) renderBoard(data.finalGrid, [], true);
       for (const cascade of data.cascades) {
@@ -212,24 +264,39 @@ export function initSlot({ api, money, onUser, toast }) {
       if (data.jackpotTier) details.push(`${data.jackpotTier}-JACKPOT`);
       if (data.freeSpinsAward) details.push(`+${data.freeSpinsAward} FREISPIELE`);
       if (data.vaultBonus) details.push("TRESOR-BONUS");
-      const wonSymbols = [...new Set(data.cascades.flatMap(cascade => cascade.wins.map(win => SYMBOL_BY_ID[win.symbol].label)))];
+      const wonSymbols = [...new Set(data.cascades.flatMap(cascade =>
+        cascade.wins.map(win => `${SYMBOL_BY_ID[win.symbol].label} ×${win.count}`)
+      ))];
       if (wonSymbols.length) details.push(...wonSymbols);
+      if (data.cascades.length > 1) details.push(`${data.cascades.length} KASKADEN`);
       const result = data.totalWin > 0
         ? `+${money(data.totalWin)} · ${details.join(" · ") || "GEWINN"}`
         : details.length ? details.join(" · ") : "Kein Treffer – der nächste Spin kann alles drehen.";
       setResult(result, data.totalWin > 0 ? `+${money(data.totalWin)}` : "KEIN GEWINN");
 
       if (data.jackpotTier) {
+        [440, 554, 659, 880, 1100].forEach((frequency, index) =>
+          playTone(frequency, 0.2, "triangle", 0.035, index * 0.13)
+        );
         showFeature("king", `${data.jackpotTier}-JACKPOT`, `+${money(data.jackpot)} auf dein Guthaben`, "jackpot-event");
       } else if (data.freeSpinsAward) {
+        [560, 740, 920].forEach((frequency, index) =>
+          playTone(frequency, 0.16, "sine", 0.03, index * 0.12)
+        );
         showFeature("scatter", "FREISPIELE", `+${data.freeSpinsAward} Freispiele · ×${slot.free_multiplier}`, "free-event");
       } else if (data.vaultBonus) {
+        [520, 690, 820].forEach((frequency, index) =>
+          playTone(frequency, 0.15, "sine", 0.027, index * 0.11)
+        );
         showFeature("vault", "TRESOR GEKNACKT", `+${money(data.vaultBonus)}`, "bonus-event");
       } else if (data.totalWin > bet * 100) {
+        [660, 880, 1040].forEach((frequency, index) =>
+          playTone(frequency, 0.15, "sine", 0.027, index * 0.12)
+        );
         showFeature("queen", "GROSSER GEWINN", `+${money(data.totalWin)}`, "win-event");
       }
     } catch (error) {
-      stopSpinAnimation();
+      await stopSpinAnimation(slot.previewGrid);
       renderBoard(slot.previewGrid, [], true);
       setResult(error.message, "SPIN FEHLGESCHLAGEN");
       toast(error.message, true);
@@ -247,6 +314,23 @@ export function initSlot({ api, money, onUser, toast }) {
     });
   });
   document.querySelector("#slot-spin").addEventListener("click", spin);
+  document.querySelector("#slot-sound-toggle").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    updateSoundButton();
+    if (soundEnabled) playTone(620, 0.1, "sine", 0.025);
+  });
+  document.addEventListener("keydown", event => {
+    const focusedTag = document.activeElement && document.activeElement.tagName;
+    if (
+      event.code !== "Space" ||
+      event.repeat ||
+      ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(focusedTag) ||
+      !document.querySelector("#view-casino").classList.contains("active")
+    ) return;
+    event.preventDefault();
+    document.querySelector("#slot-spin").click();
+  });
+  updateSoundButton();
 
   return { load };
 }

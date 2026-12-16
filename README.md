@@ -10,6 +10,7 @@ Ein neu aufgebauter Browser-Prototyp für ein modernes isometrisches Multiplayer
 - Virtuelles Startguthaben von 25 Mio.
 - The Grand: 6×5-Slot mit serverseitigen Einsätzen und Gewinnen
 - Cluster-Treffer mit Wilds, Kaskaden, Freispielen, Multiplikatoren und Jackpot
+- Gestaffelter Walzenstopp, optionale Soundeffekte und Leertasten-Steuerung
 - Serverautorisierte Missionen und Einnahmen
 - Schuldentilgung
 - Serverseitige Zinsberechnung mit gespeichertem Zeitstempel
@@ -74,13 +75,16 @@ Die SQLite-Daten liegen unter `data/`. Render-Dateisysteme sind standardmäßig 
 client/
   index.html
   styles/main.css
+  styles/slot.css
   scripts/app.js
+  scripts/slot.js
   scripts/api.js
 server/
   app.js
   database/db.js
   routes/auth.js
   routes/game.js
+  services/slot.js
   services/economy.js
   services/bank.js
   services/inventory.js
@@ -88,6 +92,7 @@ server/
   realtime/socket.js
 tests/
   economy.test.js
+  slot.test.js
 ```
 
 ## Wichtige Spielregeln im Prototyp
