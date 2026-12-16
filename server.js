@@ -18,7 +18,6 @@ const HOST = process.env.HOST || "0.0.0.0";
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, "data", "fettcoin.db");
 
 const START_COINS = 1000;
-const MINT_OFFLINE_CAP_SECONDS = 8 * 60 * 60;
 const DAILY_BASE = 100;
 const DAILY_STREAK_STEP = 25;
 const DAILY_STREAK_MAX_STEPS = 6;
@@ -26,23 +25,32 @@ const DAILY_COOLDOWN_MS = 20 * 60 * 60 * 1000;
 const DAILY_STREAK_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 const SLOT = {
-  cost: 20,
-  giftAfterMs: 30 * 60 * 1000,
-  giftFreeSpins: 3,
-  bonusMultiplier: 2,
-  moonNeed: 6,
-  freeAward: 3,
-  bonusNeed: 10,
-  bonusAward: 2,
+  cost: 10,
+  columns: 6,
+  rows: 5,
+  minCluster: 5,
+  maxCascades: 8,
+  scatterNeed: 3,
+  freeAward: 10,
+  extraScatterSpins: 2,
+  holdNeed: 3,
+  holdAttempts: 3,
+  holdHitChance: 0.38,
+  holdValues: [25, 50, 100],
   symbols: [
-    { id: "mira", role: "regular", weight: 20, payout: 34 },
-    { id: "ori", role: "regular", weight: 20, payout: 26 },
-    { id: "vela", role: "regular", weight: 20, payout: 20 },
-    { id: "moon", role: "free", weight: 8 },
-    { id: "elder", role: "bonus", weight: 3 }
+    { id: "pharaoh", role: "wild", weight: 5 },
+    { id: "queen", role: "regular", weight: 7, payout: 18 },
+    { id: "anubis", role: "scatter", weight: 5 },
+    { id: "scarab", role: "multiplier", weight: 7 },
+    { id: "guardian", role: "special", weight: 6 },
+    { id: "lapis", role: "regular", weight: 19, payout: 7 },
+    { id: "ruby", role: "regular", weight: 18, payout: 8 },
+    { id: "ankh", role: "regular", weight: 17, payout: 10 },
+    { id: "chest", role: "bonus", weight: 4 }
   ]
 };
 const SLOT_TOTAL_WEIGHT = SLOT.symbols.reduce((sum, s) => sum + s.weight, 0);
+const SLOT_SYMBOL_BY_ID = Object.fromEntries(SLOT.symbols.map(symbol => [symbol.id, symbol]));
 
 const COMMON_PASSWORDS = new Set([
   "123456789012345",
@@ -77,18 +85,33 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS slot_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    mode TEXT NOT NULL,
+    wager INTEGER NOT NULL,
+    win INTEGER NOT NULL,
+    cascades INTEGER NOT NULL DEFAULT 0,
+    free_award INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS idx_slot_history_user_date ON slot_history(user_id, created_at DESC);
 `);
 
 // Einfache Migration: fehlende Spalten ergänzen (alte fettcoin.db bleibt nutzbar).
 const existingColumns = new Set(db.prepare("PRAGMA table_info(users)").all().map(c => c.name));
 const wantedColumns = [
   ["username", "TEXT"],
-  ["mint_level", "INTEGER NOT NULL DEFAULT 0"],
-  ["mint_updated_at", "INTEGER NOT NULL DEFAULT 0"],
   ["slot_free_spins", "INTEGER NOT NULL DEFAULT 0"],
-  ["slot_bonus_spins", "INTEGER NOT NULL DEFAULT 0"],
-  ["slot_bonus_progress", "INTEGER NOT NULL DEFAULT 0"],
+  ["slot_free_spin_progress", "INTEGER NOT NULL DEFAULT 0"],
   ["slot_last_played", "INTEGER NOT NULL DEFAULT 0"],
+  ["slot_hold_active", "INTEGER NOT NULL DEFAULT 0"],
+  ["slot_hold_positions", "TEXT NOT NULL DEFAULT '[]'"],
+  ["slot_hold_spins", "INTEGER NOT NULL DEFAULT 0"],
+  ["slot_rounds", "INTEGER NOT NULL DEFAULT 0"],
+  ["slot_total_winnings", "INTEGER NOT NULL DEFAULT 0"],
+  ["slot_biggest_win", "INTEGER NOT NULL DEFAULT 0"],
+  ["slot_last_win", "INTEGER NOT NULL DEFAULT 0"],
   ["daily_streak", "INTEGER NOT NULL DEFAULT 0"],
   ["last_daily_at", "INTEGER NOT NULL DEFAULT 0"]
 ];
@@ -182,10 +205,6 @@ function passwordProblem(password) {
   return null;
 }
 
-function mintCost(level) {
-  return Math.floor(35 * Math.pow(1.72, level));
-}
-
 function dailyReward(streak) {
   return DAILY_BASE + DAILY_STREAK_STEP * Math.min(Math.max(streak - 1, 0), DAILY_STREAK_MAX_STEPS);
 }
@@ -194,29 +213,22 @@ function getUserRow(id) {
   return db.prepare("SELECT * FROM users WHERE id = ?").get(id);
 }
 
-// Offline-Produktion der Münzmanufaktur gutschreiben (Zeit wird serverseitig gemessen).
-function settleMint(user, t) {
-  if (!user.mint_updated_at) {
-    user.mint_updated_at = t;
-    return;
-  }
-  const rawSeconds = Math.max(0, Math.floor((t - user.mint_updated_at) / 1000));
-  if (rawSeconds === 0) return;
-  const seconds = Math.min(MINT_OFFLINE_CAP_SECONDS, rawSeconds);
-  user.coins += user.mint_level * seconds;
-  user.mint_updated_at = rawSeconds > MINT_OFFLINE_CAP_SECONDS ? t : user.mint_updated_at + rawSeconds * 1000;
+function freeSpinMultiplier(progress) {
+  return progress < 5 ? 2 : progress < 10 ? 3 : 5;
 }
 
 function saveUser(user) {
   db.prepare(`
     UPDATE users SET
-      coins = ?, mint_level = ?, mint_updated_at = ?,
-      slot_free_spins = ?, slot_bonus_spins = ?, slot_bonus_progress = ?, slot_last_played = ?,
+      coins = ?, slot_free_spins = ?, slot_free_spin_progress = ?, slot_last_played = ?,
+      slot_hold_active = ?, slot_hold_positions = ?, slot_hold_spins = ?,
+      slot_rounds = ?, slot_total_winnings = ?, slot_biggest_win = ?, slot_last_win = ?,
       daily_streak = ?, last_daily_at = ?
     WHERE id = ?
   `).run(
-    user.coins, user.mint_level, user.mint_updated_at,
-    user.slot_free_spins, user.slot_bonus_spins, user.slot_bonus_progress, user.slot_last_played,
+    user.coins, user.slot_free_spins, user.slot_free_spin_progress, user.slot_last_played,
+    user.slot_hold_active, user.slot_hold_positions, user.slot_hold_spins,
+    user.slot_rounds, user.slot_total_winnings, user.slot_biggest_win, user.slot_last_win,
     user.daily_streak, user.last_daily_at,
     user.id
   );
@@ -230,12 +242,17 @@ function publicUser(user, t) {
     email: user.email,
     username: user.username,
     coins: user.coins,
-    mintLevel: user.mint_level,
-    mintUpgradeCost: mintCost(user.mint_level),
     freeSpins: user.slot_free_spins,
-    bonusSpins: user.slot_bonus_spins,
-    bonusProgress: user.slot_bonus_progress,
-    slotLastPlayed: user.slot_last_played,
+    freeMultiplier: freeSpinMultiplier(user.slot_free_spin_progress),
+    holdWin: {
+      active: Boolean(user.slot_hold_active),
+      positions: JSON.parse(user.slot_hold_positions || "[]"),
+      spins: user.slot_hold_spins
+    },
+    rounds: user.slot_rounds,
+    totalWinnings: user.slot_total_winnings,
+    biggestWin: user.slot_biggest_win,
+    lastWin: user.slot_last_win,
     dailyStreak: streakAlive ? user.daily_streak : 0,
     dailyAvailable: t >= nextDailyAt,
     dailyReward: dailyReward(nextStreak),
@@ -244,13 +261,12 @@ function publicUser(user, t) {
   };
 }
 
-// Führt eine Aktion atomar für einen Spieler aus: laden, Produktion gutschreiben, ändern, speichern.
+// Führt eine Aktion atomar für einen Spieler aus: laden, ändern, speichern.
 function withUser(userId, action) {
   const run = db.transaction(() => {
     const user = getUserRow(userId);
     if (!user) return null;
     const t = Date.now();
-    settleMint(user, t);
     const extra = action(user, t) || {};
     saveUser(user);
     return { ...extra, user: publicUser(user, t) };
@@ -262,39 +278,129 @@ function randomSymbol() {
   let roll = crypto.randomInt(SLOT_TOTAL_WEIGHT);
   for (const symbol of SLOT.symbols) {
     roll -= symbol.weight;
-    if (roll < 0) return symbol;
+    if (roll < 0) return symbol.id;
   }
-  return SLOT.symbols[0];
+  return SLOT.symbols[0].id;
 }
 
-function calculateSlotWin(grid, multiplier) {
-  let amount = 0;
+function randomGrid() {
+  return Array.from({ length: SLOT.rows }, () =>
+    Array.from({ length: SLOT.columns }, randomSymbol)
+  );
+}
+
+function gridPositions(grid, id) {
+  const positions = [];
+  grid.flat().forEach((symbol, index) => {
+    if (symbol === id) positions.push(index);
+  });
+  return positions;
+}
+
+function transformByGuardians(grid) {
+  const transformed = new Set();
+  for (const position of gridPositions(grid, "guardian").slice(0, 3)) {
+    const row = Math.floor(position / SLOT.columns);
+    const column = position % SLOT.columns;
+    const neighbors = [[row - 1, column], [row + 1, column], [row, column - 1], [row, column + 1]]
+      .filter(([r, c]) => r >= 0 && r < SLOT.rows && c >= 0 && c < SLOT.columns)
+      .map(([r, c]) => r * SLOT.columns + c)
+      .filter(index => {
+        const r = Math.floor(index / SLOT.columns);
+        const c = index % SLOT.columns;
+        return SLOT_SYMBOL_BY_ID[grid[r][c]].role === "regular" && !transformed.has(index);
+      });
+    if (!neighbors.length) continue;
+    const target = neighbors[crypto.randomInt(neighbors.length)];
+    grid[Math.floor(target / SLOT.columns)][target % SLOT.columns] = "pharaoh";
+    transformed.add(target);
+  }
+  return transformed.size;
+}
+
+function findWinningClusters(grid) {
   const wins = [];
-  for (let row = 0; row < 4; row += 1) {
-    for (let column = 0; column <= 1; column += 1) {
-      const first = grid[row][column];
-      if (first.role !== "regular") continue;
-      let matches = 1;
-      while (column + matches < 4 && grid[row][column + matches].id === first.id) matches += 1;
-      if (matches >= 3) {
-        const lineWin = first.payout * (matches === 4 ? 2 : 1) * multiplier;
-        amount += lineWin;
-        wins.push({ row, start: column, length: matches, id: first.id, amount: lineWin });
-        break;
+  const groupKeys = new Set();
+  for (let row = 0; row < SLOT.rows; row += 1) {
+    for (let column = 0; column < SLOT.columns; column += 1) {
+      const id = grid[row][column];
+      if (SLOT_SYMBOL_BY_ID[id].role !== "regular") continue;
+      const start = row * SLOT.columns + column;
+      const visited = new Set([start]);
+      const queue = [start];
+      for (let cursor = 0; cursor < queue.length; cursor += 1) {
+        const index = queue[cursor];
+        const r = Math.floor(index / SLOT.columns);
+        const c = index % SLOT.columns;
+        for (const [nr, nc] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) {
+          if (nr < 0 || nr >= SLOT.rows || nc < 0 || nc >= SLOT.columns) continue;
+          const next = nr * SLOT.columns + nc;
+          if (!visited.has(next) && (grid[nr][nc] === id || grid[nr][nc] === "pharaoh")) {
+            visited.add(next);
+            queue.push(next);
+          }
+        }
       }
+      if (visited.size < SLOT.minCluster) continue;
+      const positions = [...visited].sort((a, b) => a - b);
+      const key = `${id}:${positions.join(",")}`;
+      if (groupKeys.has(key)) continue;
+      groupKeys.add(key);
+      wins.push({ id, positions });
     }
   }
-  return { amount, wins };
+  return wins;
+}
+
+function collapseGrid(grid, removed) {
+  const next = Array.from({ length: SLOT.rows }, () => Array(SLOT.columns));
+  for (let column = 0; column < SLOT.columns; column += 1) {
+    const survivors = [];
+    for (let row = SLOT.rows - 1; row >= 0; row -= 1) {
+      if (!removed.has(row * SLOT.columns + column)) survivors.unshift(grid[row][column]);
+    }
+    while (survivors.length < SLOT.rows) survivors.unshift(randomSymbol());
+    for (let row = 0; row < SLOT.rows; row += 1) next[row][column] = survivors[row];
+  }
+  return next;
+}
+
+function calculateCascades(initialGrid, baseMultiplier) {
+  const cascades = [];
+  let grid = initialGrid;
+  let amount = 0;
+  for (let round = 0; round < SLOT.maxCascades; round += 1) {
+    const wins = findWinningClusters(grid);
+    if (!wins.length) break;
+    const multiplier = Math.min(10, baseMultiplier + gridPositions(grid, "scarab").length * 2);
+    const paidWins = wins.map(win => {
+      const symbol = SLOT_SYMBOL_BY_ID[win.id];
+      const factor = Math.max(1, win.positions.length - SLOT.minCluster + 1);
+      const winAmount = Math.floor(symbol.payout * factor * multiplier);
+      amount += winAmount;
+      return { ...win, amount: winAmount };
+    });
+    const removed = new Set(paidWins.flatMap(win => win.positions));
+    const nextGrid = collapseGrid(grid, removed);
+    cascades.push({
+      grid: grid.map(row => [...row]),
+      wins: paidWins,
+      nextGrid: nextGrid.map(row => [...row]),
+      multiplier
+    });
+    grid = nextGrid;
+  }
+  return { amount, cascades, finalGrid: grid };
 }
 
 function slotConfigForClient() {
   return {
     cost: SLOT.cost,
-    moonNeed: SLOT.moonNeed,
+    columns: SLOT.columns,
+    rows: SLOT.rows,
+    minCluster: SLOT.minCluster,
+    scatterNeed: SLOT.scatterNeed,
     freeAward: SLOT.freeAward,
-    bonusNeed: SLOT.bonusNeed,
-    bonusAward: SLOT.bonusAward,
-    bonusMultiplier: SLOT.bonusMultiplier,
     payouts: Object.fromEntries(
       SLOT.symbols.filter(s => s.role === "regular").map(s => [s.id, s.payout])
     )
@@ -340,10 +446,6 @@ const apiLimiter = rateLimit({
   windowMs: 60 * 1000, max: 240, key: "ip",
   message: "Zu viele Anfragen. Bitte kurz warten."
 });
-const pressLimiter = rateLimit({
-  windowMs: 1000, max: 15, key: "user",
-  message: "Nicht so schnell."
-});
 const spinLimiter = rateLimit({
   windowMs: 1000, max: 3, key: "user",
   message: "Nicht so schnell."
@@ -376,7 +478,8 @@ const PUBLIC_FILES = {
   "/": "index.html",
   "/index.html": "index.html",
   "/app.js": "app.js",
-  "/style.css": "style.css"
+  "/style.css": "style.css",
+  "/egypt-night.svg": "egypt-night.svg"
 };
 app.get(Object.keys(PUBLIC_FILES), (req, res) => {
   res.set("Cache-Control", "no-cache");
@@ -455,8 +558,8 @@ app.post("/api/register", authLimiter, wrap(async (req, res) => {
   let userId;
   try {
     userId = db.prepare(
-      "INSERT INTO users (email, username, password_hash, coins, mint_updated_at) VALUES (?, ?, ?, ?, ?)"
-    ).run(email, username, hash, START_COINS, Date.now()).lastInsertRowid;
+      "INSERT INTO users (email, username, password_hash, coins) VALUES (?, ?, ?, ?)"
+    ).run(email, username, hash, START_COINS).lastInsertRowid;
   } catch {
     return res.status(409).json({ error: "E-Mail oder Spielername ist bereits vergeben." });
   }
@@ -547,90 +650,139 @@ app.get("/api/leaderboard", requireAuth, (req, res) => {
   res.json({ top, me: me ? { username: me.username, coins: me.coins, rank } : null, total });
 });
 
-/* ---------- Münzmanufaktur ---------- */
-
-app.post("/api/mint/press", requireAuth, pressLimiter, (req, res) => {
-  const result = withUser(req.session.userId, user => { user.coins += 1; });
-  if (!result) return res.status(401).json({ error: "Konto nicht gefunden." });
-  res.json(result);
-});
-
-app.post("/api/mint/upgrade", requireAuth, (req, res) => {
-  let bought = false;
-  const result = withUser(req.session.userId, user => {
-    const price = mintCost(user.mint_level);
-    if (user.coins < price) return;
-    user.coins -= price;
-    user.mint_level += 1;
-    bought = true;
-  });
-  if (!result) return res.status(401).json({ error: "Konto nicht gefunden." });
-  if (!bought) return res.status(409).json({ error: "Dafür reichen deine Demo-Coins noch nicht.", user: result.user });
-  res.json(result);
-});
-
-/* ---------- Sternenlauf (Slot) ---------- */
+/* ---------- Pharaoh's Riches ---------- */
 
 app.post("/api/slot/open", requireAuth, (req, res) => {
-  let gifted = false;
-  const result = withUser(req.session.userId, (user, t) => {
-    if (user.slot_last_played && t - user.slot_last_played > SLOT.giftAfterMs) {
-      user.slot_free_spins = Math.max(user.slot_free_spins, SLOT.giftFreeSpins);
-      user.slot_last_played = t;
-      gifted = true;
-    }
-  });
+  const result = withUser(req.session.userId, () => ({}));
   if (!result) return res.status(401).json({ error: "Konto nicht gefunden." });
-  res.json({ ...result, gifted, slot: slotConfigForClient() });
+  res.json({ ...result, slot: slotConfigForClient() });
 });
 
 app.post("/api/slot/spin", requireAuth, spinLimiter, (req, res) => {
   let failure = null;
   const result = withUser(req.session.userId, (user, t) => {
     const isFree = user.slot_free_spins > 0;
-    const isBonus = !isFree && user.slot_bonus_spins > 0;
-    const paid = !isFree && !isBonus;
-    if (paid && user.coins < SLOT.cost) {
+    if (user.slot_hold_active) {
+      failure = "Beende zuerst das Hold-&-Win-Bonusspiel.";
+      return;
+    }
+    if (!isFree && user.coins < SLOT.cost) {
       failure = "Dafür reichen deine Demo-Coins nicht.";
       return;
     }
 
     if (isFree) user.slot_free_spins -= 1;
-    if (isBonus) user.slot_bonus_spins -= 1;
-    if (paid) user.coins -= SLOT.cost;
+    else user.coins -= SLOT.cost;
     user.slot_last_played = t;
 
-    const grid = Array.from({ length: 4 }, () => Array.from({ length: 4 }, randomSymbol));
-    const multiplier = isBonus ? SLOT.bonusMultiplier : 1;
-    const won = calculateSlotWin(grid, multiplier);
-    const cells = grid.flat();
-    const moonCount = cells.filter(s => s.role === "free").length;
-    const elderCount = cells.filter(s => s.role === "bonus").length;
+    const baseMultiplier = isFree ? freeSpinMultiplier(user.slot_free_spin_progress) : 1;
+    if (isFree) user.slot_free_spin_progress += 1;
 
-    const freeAward = moonCount >= SLOT.moonNeed ? SLOT.freeAward : 0;
-    const bonusAward = user.slot_bonus_progress + elderCount >= SLOT.bonusNeed ? SLOT.bonusAward : 0;
+    const grid = randomGrid();
+    const guardianTransforms = transformByGuardians(grid);
+    const scatterCount = gridPositions(grid, "anubis").length;
+    const chestCount = gridPositions(grid, "chest").length;
+    const freeAward = scatterCount >= SLOT.scatterNeed
+      ? SLOT.freeAward + (scatterCount - SLOT.scatterNeed) * SLOT.extraScatterSpins
+      : 0;
+    const cascadeResult = calculateCascades(grid, baseMultiplier);
+    const won = cascadeResult.amount;
 
-    user.coins += won.amount;
+    user.coins += won;
     user.slot_free_spins += freeAward;
-    user.slot_bonus_spins += bonusAward;
-    user.slot_bonus_progress = bonusAward
-      ? 0
-      : Math.min(SLOT.bonusNeed - 1, user.slot_bonus_progress + elderCount);
+    if (user.slot_free_spins === 0) user.slot_free_spin_progress = 0;
+    user.slot_rounds += 1;
+    user.slot_last_win = won;
+    user.slot_total_winnings += won;
+    user.slot_biggest_win = Math.max(user.slot_biggest_win, won);
+    db.prepare(`
+      INSERT INTO slot_history (user_id, created_at, mode, wager, win, cascades, free_award)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(user.id, t, isFree ? "free" : "paid", isFree ? 0 : SLOT.cost, won, cascadeResult.cascades.length, freeAward);
+
+    const holdTriggered = chestCount >= SLOT.holdNeed && !user.slot_hold_active;
+    if (holdTriggered) {
+      const positions = Array(9).fill(0);
+      let seeded = 0;
+      while (seeded < Math.min(chestCount, positions.length)) {
+        const index = crypto.randomInt(positions.length);
+        if (positions[index]) continue;
+        positions[index] = SLOT.holdValues[crypto.randomInt(SLOT.holdValues.length)];
+        seeded += 1;
+      }
+      user.slot_hold_active = 1;
+      user.slot_hold_positions = JSON.stringify(positions);
+      user.slot_hold_spins = SLOT.holdAttempts;
+    }
 
     return {
-      mode: isFree ? "free" : isBonus ? "bonus" : "paid",
-      grid: grid.map(row => row.map(s => s.id)),
-      wins: won.wins,
-      won: won.amount,
+      mode: isFree ? "free" : "paid",
+      cascades: cascadeResult.cascades,
+      finalGrid: cascadeResult.finalGrid,
+      multiplier: baseMultiplier,
+      won,
       freeAward,
-      bonusAward,
-      elderCount,
-      moonCount
+      scatterCount,
+      guardianTransforms,
+      holdTriggered
     };
   });
   if (!result) return res.status(401).json({ error: "Konto nicht gefunden." });
   if (failure) return res.status(409).json({ error: failure, user: result.user });
   res.json(result);
+});
+
+app.post("/api/slot/hold", requireAuth, spinLimiter, (req, res) => {
+  let failure = null;
+  const result = withUser(req.session.userId, user => {
+    if (!user.slot_hold_active) {
+      failure = "Es ist gerade kein Hold-&-Win-Bonus aktiv.";
+      return;
+    }
+    const positions = JSON.parse(user.slot_hold_positions || "[]");
+    const empty = positions.map((value, index) => value ? -1 : index).filter(index => index >= 0);
+    let found = false;
+    if (empty.length && crypto.randomInt(100) < SLOT.holdHitChance * 100) {
+      const index = empty[crypto.randomInt(empty.length)];
+      positions[index] = SLOT.holdValues[crypto.randomInt(SLOT.holdValues.length)];
+      user.slot_hold_spins = SLOT.holdAttempts;
+      found = true;
+    } else {
+      user.slot_hold_spins -= 1;
+    }
+
+    const ended = !empty.length || positions.every(Boolean) || user.slot_hold_spins <= 0;
+    let won = 0;
+    if (ended) {
+      won = positions.reduce((sum, value) => sum + value, 0);
+      if (positions.every(Boolean)) won += 1000;
+      user.coins += won;
+      user.slot_last_win = won;
+      user.slot_total_winnings += won;
+      user.slot_biggest_win = Math.max(user.slot_biggest_win, won);
+      db.prepare(`
+        INSERT INTO slot_history (user_id, created_at, mode, wager, win)
+        VALUES (?, ?, 'hold', 0, ?)
+      `).run(user.id, Date.now(), won);
+      user.slot_hold_active = 0;
+      user.slot_hold_positions = "[]";
+      user.slot_hold_spins = 0;
+    } else {
+      user.slot_hold_positions = JSON.stringify(positions);
+    }
+    return { found, ended, won, spins: user.slot_hold_spins };
+  });
+  if (!result) return res.status(401).json({ error: "Konto nicht gefunden." });
+  if (failure) return res.status(409).json({ error: failure, user: result.user });
+  res.json(result);
+});
+
+app.get("/api/slot/history", requireAuth, (req, res) => {
+  const rows = db.prepare(`
+    SELECT created_at AS createdAt, mode, wager, win, cascades, free_award AS freeAward
+    FROM slot_history WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 20
+  `).all(req.session.userId);
+  res.json({ rows });
 });
 
 /* ---------- Fehlerbehandlung ---------- */
@@ -649,7 +801,7 @@ app.use((error, req, res, next) => {
 app.use((req, res) => res.status(404).type("text").send("Nicht gefunden."));
 
 const server = app.listen(PORT, HOST, () => {
-  console.log(`Fettcoin läuft auf http://${HOST}:${PORT} (Datenbank: ${DB_PATH})`);
+  console.log(`Pharaoh's Riches läuft auf http://${HOST}:${PORT} (Datenbank: ${DB_PATH})`);
 });
 
 function shutdown() {

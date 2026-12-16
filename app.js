@@ -58,18 +58,20 @@ let user = null;            // zuletzt bekannter Spielstand
 let syncedAt = 0;           // performance.now() zum Zeitpunkt des letzten Spielstands
 let slotConfig = null;      // Regeln des Slots (vom Server)
 let mode = "login";
-let currentGame = null;     // "mint" | "slot" | null
+let currentGame = null;
 let slotBusy = false;
 let toastTimer = null;
-let pressQueue = 0;
-let pressRunning = false;
 
 const slotSymbols = [
-  { id: "mira", name: "Mira · Mooswächterin", short: "MIRA", role: "regular" },
-  { id: "ori", name: "Ori · Glühkäfer", short: "ORI", role: "regular" },
-  { id: "vela", name: "Vela · Sternenfüchsin", short: "VELA", role: "regular" },
-  { id: "moon", name: "Mondtor · Freispiele", short: "FREISPIEL", role: "free" },
-  { id: "elder", name: "Elder · Bonusgeist", short: "BONUS", role: "bonus" }
+  { id: "pharaoh", name: "Pharao · Wild", short: "WILD", role: "wild" },
+  { id: "queen", name: "Königin", short: "KÖNIGIN", role: "regular" },
+  { id: "anubis", name: "Anubis · Freispiele", short: "ANUBIS", role: "scatter" },
+  { id: "scarab", name: "Skarabäus · Multiplikator", short: "×", role: "multiplier" },
+  { id: "guardian", name: "Wächter · Verwandlung", short: "WÄCHTER", role: "special" },
+  { id: "lapis", name: "Lapislazuli", short: "LAPIS", role: "regular" },
+  { id: "ruby", name: "Rubin", short: "RUBIN", role: "regular" },
+  { id: "ankh", name: "Ankh", short: "ANKH", role: "regular" },
+  { id: "chest", name: "Schatztruhe · Hold & Win", short: "SCHATZ", role: "bonus" }
 ];
 const symbolById = Object.fromEntries(slotSymbols.map(symbol => [symbol.id, symbol]));
 
@@ -128,10 +130,7 @@ async function api(path, { method = "GET", body } = {}) {
 }
 
 function liveCoins() {
-  if (!user) return 0;
-  if (!user.mintLevel) return user.coins;
-  const seconds = Math.max(0, Math.floor((performance.now() - syncedAt) / 1000));
-  return user.coins + user.mintLevel * seconds;
+  return user ? user.coins : 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -148,8 +147,8 @@ function render() {
   if (!user) {
     elements.profileLabel.textContent = "Anmelden";
     elements.avatar.textContent = "?";
-    elements.welcomeTitle.textContent = "Willkommen bei Fettcoin";
-    elements.welcomeText.textContent = "Melde dich an oder erstelle ein Konto, um zu spielen.";
+    elements.welcomeTitle.textContent = "Die Schätze des Pharaos warten";
+    elements.welcomeText.textContent = "Sechs Walzen. Fünf Reihen. Eine Reise durch das goldene Ägypten.";
     elements.coinBalance.textContent = "1.000";
     elements.accountHeading.textContent = "Noch nicht angemeldet";
     elements.accountDescription.textContent = "Deine Kontoinformationen erscheinen nach der Anmeldung.";
@@ -178,12 +177,8 @@ function updateBalances() {
   elements.coinBalance.textContent = coins;
   elements.accountCoins.textContent = coins;
 
-  const mintBalance = $("#mintBalance");
-  if (mintBalance) mintBalance.textContent = `${coins} DC`;
-  const upgrade = $("#mintUpgrade");
-  if (upgrade) upgrade.disabled = liveCoins() < user.mintUpgradeCost;
   const slotBalance = $("#slotBalance");
-  if (slotBalance) slotBalance.innerHTML = `${coins} <small>DC</small>`;
+  if (slotBalance) slotBalance.textContent = `${coins} DG`;
 }
 
 function formatDuration(ms) {
@@ -277,7 +272,6 @@ async function refreshUser() {
     if (slotBusy) return;
     slotConfig = data.slot;
     setUser(data.user);
-    if (currentGame === "mint") updateMintPanel();
   } catch {
     /* beim nächsten Mal erneut versuchen */
   }
@@ -451,16 +445,16 @@ elements.logoutButton.addEventListener("click", logout);
 elements.dailyButton.addEventListener("click", claimDaily);
 
 /* ------------------------------------------------------------------ */
-/*  Spiele-Fenster                                                     */
+/*  Pharaoh's Riches                                                   */
 /* ------------------------------------------------------------------ */
 
-function gameShell(id, title, description) {
-  $("#gameEyebrow").textContent = id === "mint" ? "DEINE WERKSTATT" : "WALDLICHT · DEMO-SPIEL";
+function gameShell(title, description) {
+  $("#gameEyebrow").textContent = "DAS GOLDENE REICH · NUR DEMO-GOLD";
   $("#gameTitle").textContent = title;
   $("#gameDescription").textContent = description;
   gameModal.hidden = false;
   document.body.classList.add("dialog-open");
-  currentGame = id;
+  currentGame = "slot";
 }
 
 function closeGame() {
@@ -469,15 +463,6 @@ function closeGame() {
   currentGame = null;
   refreshLeaderboard();
 }
-
-document.querySelectorAll(".game-button").forEach(button => button.addEventListener("click", () => {
-  if (!user) {
-    openModal("login");
-    return;
-  }
-  if (button.dataset.game === "mint") openMintGame();
-  if (button.dataset.game === "slot") openSlotGame();
-}));
 
 $("#previewButton").addEventListener("click", () => {
   if (!user) {
@@ -492,185 +477,129 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape" && !gameModal.hidden && elements.modal.hidden) closeGame();
 });
 
-/* ------------------------------------------------------------------ */
-/*  Münzmanufaktur                                                     */
-/* ------------------------------------------------------------------ */
-
-function openMintGame() {
-  gameShell("mint", "Die Münzmanufaktur", "Eine ruhige Werkstatt, die mit jedem Ausbau mehr für dich produziert.");
-  renderMintGame();
-  refreshUser();
-}
-
-function mintFeedbackText() {
-  return `Jeder Ausbau produziert dauerhaft ${user.mintLevel + 1} DC pro Sekunde.`;
-}
-
-function updateMintPanel() {
-  if (!user || currentGame !== "mint") return;
-  const production = $("#mintProduction");
-  const level = $("#mintLevel");
-  const cost = $("#mintUpgradeCost");
-  const feedback = $("#mintFeedback");
-  if (production) production.innerHTML = `${user.mintLevel} <small>DC / Sek.</small>`;
-  if (level) level.textContent = `Stufe ${user.mintLevel}`;
-  if (cost) cost.textContent = `${formatCoins(user.mintUpgradeCost)} DC`;
-  if (feedback && !feedback.dataset.custom) feedback.textContent = mintFeedbackText();
-  updateBalances();
-}
-
-function renderMintGame() {
-  if (!user) return;
-  gameContent.innerHTML = `
-    <div class="mint-game-panel">
-      <div class="mint-machine" aria-hidden="true"><div class="machine-window"><span class="mint-disc"></span></div><div class="machine-slot"></div><span class="machine-light"></span></div>
-      <div class="mint-stats"><div><span>Kontostand</span><strong id="mintBalance">${formatCoins(liveCoins())} DC</strong></div><div><span>Produktion</span><strong id="mintProduction">${user.mintLevel} <small>DC / Sek.</small></strong></div><div><span>Presse</span><strong id="mintLevel">Stufe ${user.mintLevel}</strong></div></div>
-      <div class="mint-actions"><button class="button mint-press" id="mintPress" type="button">Münze prägen <span>+1 DC</span></button><button class="button button-light mint-upgrade" id="mintUpgrade" type="button" ${liveCoins() < user.mintUpgradeCost ? "disabled" : ""}>Presse ausbauen <span id="mintUpgradeCost">${formatCoins(user.mintUpgradeCost)} DC</span></button></div>
-      <p class="game-feedback" id="mintFeedback" aria-live="polite">${mintFeedbackText()}</p>
-    </div>`;
-
-  $("#mintPress").addEventListener("click", pressMint);
-  $("#mintUpgrade").addEventListener("click", upgradeMint);
-}
-
-async function flushPresses() {
-  if (pressRunning) return;
-  pressRunning = true;
-  while (pressQueue > 0 && user) {
-    pressQueue -= 1;
-    try {
-      const data = await api("mint/press", { method: "POST" });
-      // Noch nicht bestätigte Klicks bleiben sichtbar.
-      setUser({ ...data.user, coins: data.user.coins + pressQueue });
-      if (currentGame === "mint") updateMintPanel();
-    } catch (error) {
-      pressQueue = 0;
-      if (error.status === 429) showToast(error.message);
-      await refreshUser();
-    }
-  }
-  pressRunning = false;
-}
-
-function pressMint() {
-  if (!user) return;
-  // Sofort sichtbar, der Server bestätigt gleich danach.
-  user = { ...user, coins: user.coins + 1 };
-  pressQueue += 1;
-  updateBalances();
-
-  const press = $("#mintPress");
-  press.classList.add("pressed");
-  setTimeout(() => press.classList.remove("pressed"), 180);
-  const disc = $(".mint-disc");
-  if (disc) {
-    disc.classList.remove("mint-spin");
-    void disc.offsetWidth;
-    disc.classList.add("mint-spin");
-  }
-  flushPresses();
-}
-
-async function upgradeMint() {
-  const button = $("#mintUpgrade");
-  if (button) button.disabled = true;
-  try {
-    const data = await api("mint/upgrade", { method: "POST" });
-    setUser(data.user);
-    renderMintGame();
-    showToast("Die Presse wurde verbessert.");
-  } catch (error) {
-    if (error.data && error.data.user) setUser(error.data.user);
-    showToast(error.message);
-    if (currentGame === "mint") updateMintPanel();
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Sternenlauf (Slot) – die Ergebnisse kommen vom Server               */
-/* ------------------------------------------------------------------ */
-
-function getSlotState() {
-  if (!user) return { coins: 0, freeSpins: 0, bonusSpins: 0, bonusProgress: 0 };
-  return {
-    coins: liveCoins(),
-    freeSpins: user.freeSpins,
-    bonusSpins: user.bonusSpins,
-    bonusProgress: user.bonusProgress
-  };
+function sleep(ms) {
+  return new Promise(resolve => window.setTimeout(resolve, ms));
 }
 
 async function openSlotGame() {
-  gameShell("slot", "Waldlicht: Sternenlauf", "Vier Walzen, sechzehn Felder und fünf handgezeichnete Waldgeister.");
+  gameShell("Pharaoh's Riches", "Sechs Walzen, fünf Reihen und die Schätze des alten Ägyptens.");
   try {
     const data = await api("slot/open", { method: "POST" });
     slotConfig = data.slot;
     setUser(data.user);
-    if (data.gifted) showToast(`Willkommen zurück! ${data.user.freeSpins} Freispiele warten auf dich.`);
   } catch (error) {
-    if (!slotConfig) {
-      closeGame();
-      showToast(error.message);
-      return;
-    }
+    closeGame();
+    showToast(error.message);
+    return;
   }
   if (currentGame === "slot") renderSlotGame();
 }
 
-function slotRulesMarkup() {
-  const cfg = slotConfig;
-  const line = id => `${formatCoins(cfg.payouts[id])} / ${formatCoins(cfg.payouts[id] * 2)} DC`;
-  return `<span><b>Mira · Mooswächterin</b><i>3 / 4 in einer Reihe: ${line("mira")}</i></span><span><b>Ori · Glühkäfer</b><i>3 / 4 in einer Reihe: ${line("ori")}</i></span><span><b>Vela · Sternenfüchsin</b><i>3 / 4 in einer Reihe: ${line("vela")}</i></span><span><b>Mondtor</b><i>${cfg.moonNeed} beliebige Felder: ${cfg.freeAward} Freispiele</i></span><span><b>Elder · Bonusgeist</b><i>${cfg.bonusNeed} Treffer insgesamt: ${cfg.bonusAward} Bonusdrehs</i></span><span><b>Bonusdrehs</b><i>Jeder Gewinn wird ×${cfg.bonusMultiplier}</i></span>`;
+function characterArt(id) {
+  const head = {
+    pharaoh: `<path d="M25 35 17 10 39 22 50 4 61 22 83 10 75 35Z" fill="#087e89"/><path d="m25 31-8 39 16 21 17-11 17 11 16-21-8-39Z" fill="#087e89" stroke="#f4cb66" stroke-width="4"/><path d="M36 40q14-12 28 0v30q-14 14-28 0Z" fill="#d99356"/><path d="m39 44 10 2-7 4Zm22 0-10 2 7 4Z" fill="#251a26"/><path d="M42 59q8 6 16 0M45 70h10v17H45z" fill="#d7a747"/>`,
+    queen: `<path d="M22 42 17 16l18 13L50 5l15 24 18-13-5 29Z" fill="#d6aa4c" stroke="#ffdf81" stroke-width="4"/><path d="M34 40q16-14 32 0v31q-16 13-32 0Z" fill="#e1a271"/><path d="M37 45h10v3H37m16 0h10v-3H53Z" fill="#271c23"/><path d="M44 62q6 4 12 0" fill="none" stroke="#823c42" stroke-width="3"/><path d="M34 40 22 71l12 15 9-16-4-10m25-20 12 31-12 15-9-16 4-10" fill="#171c37" stroke="#d6aa4c" stroke-width="3"/>`,
+    anubis: `<path d="M40 43 23 14 29 55 18 70l12 18 24-3 15 3 12-18-11-15 6-41-19 29Z" fill="#232342" stroke="#e1b34d" stroke-width="4"/><path d="m37 46 13 6 13-6-4 22-10 8-11-8Z" fill="#836f72"/><path d="m39 53 9 2-6 4Zm22 0-9 2 6 4Z" fill="#f3cf67"/><path d="m45 67 5 4 5-4" fill="none" stroke="#262039" stroke-width="3"/><path d="M45 78h10v13H45z" fill="#c6933d"/>`,
+    scarab: `<path d="M50 20 62 8 71 27l18 7-11 14 4 29-19-4-13 18-13-18-19 4 4-29L11 34l18-7 9-19Z" fill="#16a8a0" stroke="#e5c25e" stroke-width="4"/><path d="M50 22 39 39l11 12 11-12Zm-12 23-5 23 17 12m12-35 5 23-17 12M28 34l14 7m30-7-14 7" fill="none" stroke="#f4d875" stroke-width="4"/><circle cx="50" cy="17" r="7" fill="#d3a94a"/>`,
+    guardian: `<path d="m50 7 29 11v22q0 27-29 44Q21 67 21 40V18Z" fill="#17344d" stroke="#e3b751" stroke-width="5"/><path d="M34 41q16-14 32 0v26q-16 11-32 0Z" fill="#c68b5c"/><path d="m29 35 21-19 21 19-9 7H38Z" fill="#bb8036" stroke="#f3d16f" stroke-width="3"/><path d="M37 47h10m6 0h10" stroke="#211d2b" stroke-width="4"/><path d="M42 64q8 5 16 0" fill="none" stroke="#382533" stroke-width="3"/><path d="M35 77 50 70l15 7-5 14H40Z" fill="#087d8c"/>`
+  }[id];
+  if (head) return `<svg viewBox="0 0 100 100" aria-hidden="true">${head}</svg>`;
+  const icons = { lapis: "◆", ruby: "✦", ankh: "☥", chest: "♜" };
+  return `<span class="simple-glyph" aria-hidden="true">${icons[id] || "✧"}</span>`;
 }
 
-function renderSlotGame(result = "Drei gleiche Figuren auf einer Linie zahlen aus. Genug Mondtore starten Freispiele.", displayGrid = null, winningLines = []) {
+function slotSymbolMarkup(id, index, winning = false) {
+  const symbol = symbolById[id] || symbolById.lapis;
+  return `<div class="slot-cell symbol-${symbol.id}${winning ? " winning-symbol" : ""}" data-cell="${index}" aria-label="${symbol.name}"><span class="symbol-art">${characterArt(symbol.id)}</span><strong>${symbol.short}</strong></div>`;
+}
+
+function gridMarkup(grid, winningPositions = []) {
+  const wins = new Set(winningPositions);
+  return grid.flatMap(row => row).map((id, index) => slotSymbolMarkup(id, index, wins.has(index))).join("");
+}
+
+function rulesMarkup() {
+  return `<div class="rule-item"><span class="rule-icon rule-pharaoh">${characterArt("pharaoh")}</span><span><b>Pharao · Wild</b><small>Ersetzt alle Gewinnsymbole.</small></span></div>
+    <div class="rule-item"><span class="rule-icon">${characterArt("queen")}</span><span><b>Königin · Premium</b><small>Das wertvollste Cluster-Symbol.</small></span></div>
+    <div class="rule-item"><span class="rule-icon">${characterArt("anubis")}</span><span><b>Anubis · Freispiele</b><small>3 Scatter = 10 Freispiele; jeder weitere +2.</small></span></div>
+    <div class="rule-item"><span class="rule-icon">${characterArt("scarab")}</span><span><b>Skarabäus · Multiplikator</b><small>Jeder Treffer erhöht den Kaskaden-Multiplikator.</small></span></div>
+    <div class="rule-item"><span class="rule-icon">${characterArt("guardian")}</span><span><b>Wächter · Spezial</b><small>Verwandelt Zeichen in benachbarten Feldern zu Wilds.</small></span></div>`;
+}
+
+function renderSlotGame(message = "Finde verbundene Gruppen aus mindestens 8 gleichen Symbolen.", grid = null, winningPositions = []) {
   if (!user || !slotConfig) return;
-  const cfg = slotConfig;
-  const state = getSlotState();
-  const freeMode = state.freeSpins > 0;
-  const bonusMode = !freeMode && state.bonusSpins > 0;
-  const canSpin = !slotBusy && (freeMode || bonusMode || state.coins >= cfg.cost);
+  const previewGrid = grid || Array.from({ length: 5 }, (_, row) =>
+    Array.from({ length: 6 }, (_, col) => ["queen", "lapis", "ruby", "ankh", "scarab", "guardian"][(row * 2 + col) % 6])
+  );
+  const hold = user.holdWin;
+  const freeSpins = user.freeSpins || 0;
+  const canSpin = !slotBusy && !hold.active && (freeSpins > 0 || user.coins >= slotConfig.cost);
+  const multiplier = freeSpins ? user.freeMultiplier : 1;
   gameContent.innerHTML = `
     <div class="slot-game-panel ${slotBusy ? "is-spinning" : ""}">
-      <div class="slot-topline"><div><span>DEMO-GUTHABEN</span><strong id="slotBalance">${formatCoins(state.coins)} <small>DC</small></strong></div><div class="slot-mode-counters"><div class="free-spin-counter ${state.freeSpins ? "has-spins" : ""}"><span>FREISPIELE</span><strong>${state.freeSpins}</strong></div><div class="free-spin-counter bonus-spin-counter ${state.bonusSpins ? "has-spins" : ""}"><span>BONUS · ×${cfg.bonusMultiplier}</span><strong>${state.bonusSpins}</strong></div></div></div>
-      <div class="slot-stage" id="slotStage">
-        <div class="slot-marquee"><span>W A L D L I C H T</span><i></i></div>
-        <div class="slot-reels" aria-label="Vier Walzen mit je vier sichtbaren Symbolen" aria-live="polite">${[0, 1, 2, 3].map(column => `<div class="slot-reel" data-reel="${column}"><div class="reel-track">${Array.from({ length: 4 }, (_, row) => {
-          const symbol = displayGrid ? displayGrid[row][column] : slotSymbols[(row + column) % 3];
-          const wins = winningLines.some(win => win.row === row && column >= win.start && column < win.start + win.length);
-          return slotSymbolMarkup(symbol, wins);
-        }).join("")}</div></div>`).join("")}</div>
-        <div class="slot-lights" aria-hidden="true">${Array.from({ length: 12 }, () => "<i></i>").join("")}</div>
+      <div class="slot-hud">
+        <div class="hud-balance"><span>DEIN DEMO-GOLD</span><strong id="slotBalance">${formatCoins(user.coins)} DG</strong></div>
+        <div class="hud-pill"><span>FREISPIELE</span><strong>${freeSpins}</strong></div>
+        <div class="hud-pill ${freeSpins ? "is-active" : ""}"><span>MULTIPLIKATOR</span><strong>×${multiplier || 2}</strong></div>
+        <div class="hud-pill"><span>LETZTER GEWINN</span><strong>${formatCoins(user.lastWin || 0)} DG</strong></div>
       </div>
-      <div class="slot-bonus-meter"><div class="bonus-copy"><span>ELDERS BONUSPFAD</span><strong>${state.bonusProgress} / ${cfg.bonusNeed} Treffer</strong></div><div class="bonus-track"><i style="width:${Math.min(100, state.bonusProgress * 100 / cfg.bonusNeed)}%"></i></div><p>Jeder Elder zählt. Bei ${cfg.bonusNeed} Treffern gibt es <b>${cfg.bonusAward} Bonusdrehs mit doppeltem Gewinn</b>.</p></div>
-      <p class="slot-result" id="slotResult" aria-live="polite">${result}</p>
-      <button class="button slot-spin-button" id="slotSpin" type="button" ${canSpin ? "" : "disabled"}>${bonusMode ? `Bonus drehen · ${state.bonusSpins} ×${cfg.bonusMultiplier} übrig` : freeMode ? `Freispiel drehen · ${state.freeSpins} übrig` : `Drehen · ${cfg.cost} Demo-Coins`}</button>
-      <details class="slot-rules"><summary>Figuren, Linien und Regeln</summary><div class="slot-rules-grid">${slotRulesMarkup()}</div></details>
-      <p class="slot-disclaimer">Nur virtuelle Demo-Punkte. Kein Einsatz mit echtem Geld, keine Auszahlung, keine Preise.</p>
+      <div class="slot-layout">
+        <div class="slot-board-wrap">
+          <div class="slot-machine-heading"><span>✦</span><b>PHARAOH'S RICHES</b><span>✦</span></div>
+          <div class="slot-board" id="slotBoard" aria-label="Sechs Walzen mit je fünf Symbolen" aria-live="polite">${gridMarkup(previewGrid, winningPositions)}</div>
+          <div class="slot-board-foot"><span>6 WALZEN · 5 REIHEN</span><span>CLUSTER-GEWINNE · KASKADEN</span></div>
+          ${hold.active ? `<div class="hold-feature"><div class="hold-title"><span>♜</span><div><b>HOLD &amp; WIN</b><small>${hold.spins} Versuche verbleiben</small></div></div><div class="hold-coins">${Array.from({ length: 9 }, (_, i) => `<span class="${hold.positions[i] ? "coin-found" : ""}">${hold.positions[i] ? `✦<small>${hold.positions[i]}</small>` : "·"}</span>`).join("")}</div><button class="button hold-button" id="holdStep" type="button" ${slotBusy ? "disabled" : ""}>Schatzfeld aufdecken</button></div>` : ""}
+        </div>
+        <aside class="slot-sidebar"><div class="temple-card"><span class="temple-sun">☼</span><b>IM TEMPEL</b><p>Jeder Gewinn verschwindet. Neue Symbole fallen nach und können weitere Gewinne bilden.</p></div><h3>Die Wächter</h3>${rulesMarkup()}<div class="jackpot-card"><span>✦ SCHATZTRUHE</span><b>Hold &amp; Win</b><small>3 Schatzsymbole starten das Bonusspiel.</small></div></aside>
+      </div>
+      <div class="slot-controls"><div class="bet-control"><span>EINSATZ</span><strong>${formatCoins(slotConfig.cost)} DG</strong></div><p class="slot-result" id="slotResult" aria-live="polite">${message}</p><button class="button slot-spin-button" id="slotSpin" type="button" ${canSpin ? "" : "disabled"}>${slotBusy ? "Die Walzen drehen …" : hold.active ? "Bonusspiel aktiv" : freeSpins ? `Freispiel drehen · ×${multiplier || 2}` : `DREHEN · ${formatCoins(slotConfig.cost)} DG`}</button></div>
+      <div class="slot-stats"><span>RUNDE <b>${formatCoins(user.rounds || 0)}</b></span><span>GESAMTGEWINN <b>${formatCoins(user.totalWinnings || 0)} DG</b></span><span>GRÖSSTER GEWINN <b>${formatCoins(user.biggestWin || 0)} DG</b></span></div>
+      <details class="slot-history" id="slotHistory"><summary>Letzte Runden &amp; Gewinne anzeigen</summary><div class="history-list" id="historyList">Öffne den Verlauf, um deine letzten Runden zu laden.</div></details>
+      <p class="slot-disclaimer">Reine Browser-Demo mit virtuellem Spielgeld · keine Käufe, Auszahlungen oder realen Preise.</p>
     </div>`;
   $("#slotSpin").addEventListener("click", spinSlot);
+  $("#slotHistory").addEventListener("toggle", event => {
+    if (event.currentTarget.open) loadSlotHistory();
+  });
+  const holdButton = $("#holdStep");
+  if (holdButton) holdButton.addEventListener("click", playHoldStep);
 }
 
-function slotSymbolMarkup(symbol, isWinning = false) {
-  return `<div class="slot-symbol symbol-${symbol.id}${isWinning ? " winning-symbol" : ""}" aria-label="${symbol.name}"><span class="slot-portrait portrait-${symbol.id}" aria-hidden="true"><i></i><b></b></span><strong>${symbol.short}</strong></div>`;
-}
-
-function randomFillerSymbol() {
-  return slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+async function loadSlotHistory() {
+  const list = $("#historyList");
+  if (!list) return;
+  list.textContent = "Rundenverlauf wird geladen …";
+  try {
+    const data = await api("slot/history");
+    list.replaceChildren();
+    if (!data.rows.length) {
+      list.textContent = "Noch keine gespielten Runden.";
+      return;
+    }
+    for (const round of data.rows) {
+      const item = document.createElement("div");
+      item.className = "history-row";
+      const description = document.createElement("span");
+      const type = round.mode === "free" ? "Freispiel" : round.mode === "hold" ? "Hold & Win" : "Spin";
+      const details = round.mode === "hold"
+        ? type
+        : `${type} · ${formatCoins(round.wager)} DG Einsatz${round.cascades ? ` · ${round.cascades} Kaskaden` : ""}`;
+      description.textContent = `${new Date(round.createdAt).toLocaleString("de-DE")} · ${details}`;
+      const prize = document.createElement("strong");
+      prize.textContent = `+${formatCoins(round.win)} DG`;
+      item.append(description, prize);
+      list.append(item);
+    }
+  } catch (error) {
+    list.textContent = `Rundenverlauf konnte nicht geladen werden: ${error.message}`;
+  }
 }
 
 async function spinSlot() {
-  if (slotBusy || !user || !slotConfig) return;
-  const cfg = slotConfig;
-  const state = getSlotState();
-  if (!state.freeSpins && !state.bonusSpins && state.coins < cfg.cost) return;
-
+  if (slotBusy || !user || !slotConfig || user.holdWin.active) return;
   slotBusy = true;
-  const button = $("#slotSpin");
-  button.disabled = true;
-  button.textContent = "Die Waldgeister drehen …";
-  $("#slotResult").textContent = "Die vier Walzen laufen …";
-
+  renderSlotGame("Die Walzen erwachen. Das Ergebnis steht bereits fest.");
+  $("#slotBoard").classList.add("reels-spinning");
   let data;
   try {
     data = await api("slot/spin", { method: "POST" });
@@ -682,61 +611,53 @@ async function spinSlot() {
     return;
   }
 
-  // Ergebnis steht fest. Sichtbar wird erst der Einsatz abgezogen, der Gewinn erscheint nach der Animation.
-  user = {
-    ...user,
-    coins: user.coins - (data.mode === "paid" ? cfg.cost : 0)
-  };
-  render();
-
-  const isBonusSpin = data.mode === "bonus";
-  const grid = data.grid.map(row => row.map(id => symbolById[id]));
-  $("#slotResult").textContent = isBonusSpin
-    ? `Bonuslauf aktiv · Gewinne zählen ×${cfg.bonusMultiplier}.`
-    : "Die vier Walzen laufen …";
-
-  const cellSize = Math.max(54, Math.floor($(".slot-reel").clientHeight / 4));
-  document.querySelectorAll(".slot-reel").forEach((reel, column) => {
-    const track = reel.querySelector(".reel-track");
-    const filler = Array.from({ length: 24 }, () => slotSymbolMarkup(randomFillerSymbol())).join("");
-    const finalSymbols = grid.map(row => slotSymbolMarkup(row[column])).join("");
-    const duration = 1900 + column * 280;
-    track.innerHTML = `${filler}${finalSymbols}`;
-    track.style.setProperty("--cell-size", `${cellSize}px`);
-    track.style.setProperty("--reel-stop", `${-24 * cellSize}px`);
-    track.style.setProperty("--reel-duration", `${duration}ms`);
-    track.style.transition = "none";
-    track.style.transform = "translateY(0)";
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        track.style.transition = `transform ${duration}ms cubic-bezier(.12,.74,.15,1)`;
-        track.style.transform = `translateY(${-24 * cellSize}px)`;
-      });
-    });
-    window.setTimeout(() => reel.classList.add("reel-landed"), duration);
-  });
-
-  window.setTimeout(() => {
-    slotBusy = false;
-    setUser(data.user);
-
-    const prizes = [];
-    if (data.won) prizes.push(`${data.wins.length} Gewinnlinie${data.wins.length === 1 ? "" : "n"} · +${formatCoins(data.won)} DC${isBonusSpin ? ` (×${cfg.bonusMultiplier})` : ""}`);
-    if (data.freeAward) prizes.push(`${cfg.moonNeed} Mondtore · ${data.freeAward} Freispiele`);
-    if (data.bonusAward) prizes.push(`Elder-Bonus · ${data.bonusAward} Bonusdrehs mit ×${cfg.bonusMultiplier}`);
-    const message = prizes.length
-      ? prizes.join(" · ")
-      : data.mode !== "paid"
-        ? "Keine Gewinnlinie diesmal. Der Freidreh hat nichts gekostet."
-        : "Noch kein Treffer. Drei gleiche Waldgeister auf einer Reihe gewinnen.";
-
-    if (currentGame !== "slot") return;
-    renderSlotGame(message, grid, data.wins);
-    if (data.won || data.freeAward || data.bonusAward) {
-      $("#slotStage")?.classList.add("slot-celebrate");
-      setTimeout(() => $("#slotStage")?.classList.remove("slot-celebrate"), 1600);
+  await sleep(850);
+  for (const cascade of data.cascades) {
+    if (currentGame !== "slot") break;
+    const board = $("#slotBoard");
+    if (!board) break;
+    board.classList.remove("reels-spinning");
+    board.innerHTML = gridMarkup(cascade.grid, cascade.wins.flatMap(win => win.positions));
+    if (cascade.wins.length) {
+      await sleep(530);
+      board.innerHTML = gridMarkup(cascade.nextGrid);
+      await sleep(260);
+    } else {
+      await sleep(450);
     }
-  }, 2900);
+  }
+  slotBusy = false;
+  setUser(data.user);
+  if (currentGame !== "slot") return;
+  const notes = [];
+  if (data.won) notes.push(`+${formatCoins(data.won)} Demo-Gold gewonnen`);
+  if (data.freeAward) notes.push(`${data.freeAward} Freispiele mit ×2 Multiplikator`);
+  if (data.holdTriggered) notes.push("Die Schatztruhe öffnet Hold & Win!");
+  if (data.guardianTransforms) notes.push(`Der Wächter verwandelte ${data.guardianTransforms} Symbole zu Wilds`);
+  if (data.cascades.length > 1) notes.push(`${data.cascades.length - 1} Kaskaden`);
+  renderSlotGame(notes.join(" · ") || "Die Zeichen ziehen weiter. Versuch dein Glück erneut.", data.finalGrid);
+  if (data.won || data.freeAward || data.holdTriggered) $("#slotBoard").classList.add("board-celebrate");
+}
+
+async function playHoldStep() {
+  if (slotBusy || !user || !user.holdWin.active) return;
+  slotBusy = true;
+  renderSlotGame("Ein Schatz könnte sich in jedem Feld verbergen.");
+  try {
+    const data = await api("slot/hold", { method: "POST" });
+    await sleep(650);
+    setUser(data.user);
+    const message = data.ended
+      ? `Hold & Win beendet · +${formatCoins(data.won)} Demo-Gold`
+      : data.found ? `Münze gefunden · ${data.spins} Versuche verbleiben` : `Kein Schatz · ${data.spins} Versuche verbleiben`;
+    slotBusy = false;
+    renderSlotGame(message);
+  } catch (error) {
+    slotBusy = false;
+    if (error.data && error.data.user) setUser(error.data.user);
+    showToast(error.message);
+    if (currentGame === "slot") renderSlotGame(error.message);
+  }
 }
 
 /* ------------------------------------------------------------------ */

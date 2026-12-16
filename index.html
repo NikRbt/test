@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f7f2">
-  <title>Fettcoin</title>
+  <meta name="theme-color" content="#120f20">
+  <title>Pharaoh's Riches · Demo</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
@@ -12,16 +12,16 @@
   <div class="app" id="platformRoot" hidden>
 
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Fettcoin Startseite">
-        <span class="brand-mark">F</span>
-        <span>fettcoin</span>
+      <a class="brand" href="#" aria-label="Pharaoh's Riches Startseite">
+        <span class="brand-mark">𓂀</span>
+        <span>PHARAOH'S RICHES</span>
       </a>
 
       <div class="top-actions">
         <div class="coin-pill">
           <span class="coin-dot">●</span>
           <strong id="coinBalance">1.000</strong>
-          <span>Demo-Coins</span>
+          <span>Demo-Gold</span>
         </div>
 
         <button class="profile-button" id="profileButton" type="button">
@@ -33,27 +33,25 @@
 
     <main>
       <section class="welcome">
-        <div>
-          <p class="eyebrow">DEINE SPIELEPLATTFORM</p>
-          <h1 id="welcomeTitle">Willkommen bei Fettcoin</h1>
-          <p class="subtitle" id="welcomeText">
-            Melde dich an oder erstelle ein Konto, um zu spielen.
-          </p>
+        <div class="welcome-copy">
+          <p class="eyebrow">DAS VERMÄCHTNIS DES NILS</p>
+          <h1 id="welcomeTitle">Die Schätze des Pharaos warten</h1>
+          <p class="subtitle" id="welcomeText">Sechs Walzen. Fünf Reihen. Eine Reise durch das goldene Ägypten.</p>
         </div>
-        <span class="demo-label">Nur Spielgeld</span>
+        <span class="demo-label">✦ Nur virtuelles Spielgeld</span>
       </section>
 
       <section class="dashboard">
         <article class="card featured-card">
           <div class="feature-copy">
-            <p class="eyebrow">WALDLICHT · 4×4 SLOT</p>
-            <h2>Sternenlauf</h2>
-            <p>Vier Walzen, sechzehn Felder und die Geister des Mondwaldes.</p>
+            <p class="eyebrow">DAS GOLDENE REICH · 6×5 SLOT</p>
+            <h2>Pharaoh's Riches</h2>
+            <p>Entdecke Kaskaden-Gewinne, Freispiele und verborgene Schätze im Tal der Könige.</p>
             <button class="button" id="previewButton" type="button">
-              Sternenlauf starten
+              <span>Abenteuer beginnen</span><span aria-hidden="true">→</span>
             </button>
           </div>
-          <div class="feature-art" aria-hidden="true"><span class="feature-orbit"></span><span class="feature-core"></span></div>
+          <div class="feature-art" aria-hidden="true"></div>
         </article>
 
         <article class="card account-card">
@@ -72,7 +70,7 @@
           <div class="account-stats">
             <div class="stat">
               <strong id="accountCoins">—</strong>
-              <span>Demo-Coins</span>
+              <span>Demo-Gold</span>
             </div>
             <div class="stat">
               <strong id="accountStatus">Gast</strong>
@@ -86,32 +84,39 @@
         </article>
       </section>
 
-      <section class="section">
+      <section class="section feature-strip">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">DEIN BEREICH</p>
-            <h2>Spiele</h2>
+            <p class="eyebrow">DIE GEHEIMNISSE DES TEMPELS</p>
+            <h2>Ein Reich voller Überraschungen</h2>
           </div>
-          <span class="muted">Zwei Spiele. Ein eigener Spielstand.</span>
+          <span class="muted">Entdecke die Kräfte der fünf Symbolfiguren.</span>
         </div>
 
-        <div class="game-grid">
-          <article class="card game-card">
-            <div class="game-art art-green" aria-hidden="true"><span class="mint-art"><i></i><i></i><i></i></span></div>
-            <h3>Die Münzmanufaktur</h3>
-            <p>Präge Punkte, verbessere deine Presse und baue eine kleine Produktion auf.</p>
-            <button class="button button-light game-button" data-game="mint" type="button">
-              Manufaktur öffnen
-            </button>
+        <div class="feature-grid">
+          <article class="feature-tile">
+            <span class="feature-glyph">𓂀</span>
+            <div><h3>Pharao · Wild</h3><p>Verbindet Symbole und öffnet neue Gewinnwege.</p></div>
           </article>
-
-          <article class="card game-card">
-            <div class="game-art art-slot" aria-hidden="true"><span class="slot-card-art"><i class="portrait portrait-mira"></i><i class="portrait portrait-ori"></i><i class="portrait portrait-vela"></i></span></div>
-            <h3>Waldlicht: Sternenlauf</h3>
-            <p>Vier Walzen, sechzehn Felder, drei Waldgeister und Freispiele plus Bonuslauf.</p>
-            <button class="button button-light game-button" data-game="slot" type="button">
-              Sternenlauf spielen
-            </button>
+          <article class="feature-tile">
+            <span class="feature-glyph">♛</span>
+            <div><h3>Königin · Krone</h3><p>Das wertvollste Symbol im Reich des Nils.</p></div>
+          </article>
+          <article class="feature-tile">
+            <span class="feature-glyph">𓃢</span>
+            <div><h3>Anubis · Freispiele</h3><p>Drei Anubis-Symbole öffnen zehn Freispiele.</p></div>
+          </article>
+          <article class="feature-tile">
+            <span class="feature-glyph">✺</span>
+            <div><h3>Skarabäus · Multiplikator</h3><p>Verstärkt Kaskaden-Gewinne bis auf ×10.</p></div>
+          </article>
+          <article class="feature-tile">
+            <span class="feature-glyph">𓁹</span>
+            <div><h3>Wächter · Verwandlung</h3><p>Verwandelt benachbarte Zeichen in Pharao-Wilds.</p></div>
+          </article>
+          <article class="feature-tile">
+            <span class="feature-glyph">♜</span>
+            <div><h3>Schatztruhe · Hold &amp; Win</h3><p>Sammle goldene Münzen in einem eigenen Bonusspiel.</p></div>
           </article>
         </div>
       </section>
@@ -146,8 +151,9 @@
       </section>
 
       <p class="notice">
-        Demo-Coins und Sternenlauf sind reine Unterhaltung. Es gibt keine Käufe,
-        Auszahlungen oder realen Preise.
+      Pharaoh's Riches ist eine Browser-Demo mit virtuellem Spielgeld. Es gibt keine Käufe,
+      Einsätze mit echtem Geld, Auszahlungen oder realen Preise. Die Ergebnisse werden
+      unabhängig von Animationen auf dem Server berechnet.
       </p>
     </main>
   </div>
@@ -156,7 +162,7 @@
     <section class="game-dialog" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
       <button class="close-button game-close" id="closeGame" type="button" aria-label="Spiel schließen">×</button>
       <div class="game-dialog-heading">
-        <p class="eyebrow" id="gameEyebrow">SPIEL</p>
+        <p class="eyebrow" id="gameEyebrow">DAS GOLDENE REICH</p>
         <h2 id="gameTitle">Spiel</h2>
         <p class="muted" id="gameDescription"></p>
       </div>
