@@ -47,17 +47,18 @@ let slotBusy = false;
 let toastTimer = null;
 let soundEnabled = true;
 let audioContext = null;
+let currentGrid = null;
 
 const slotSymbols = [
   { id: "pharaoh", name: "Pharao · Wild", short: "WILD", role: "wild" },
   { id: "queen", name: "Königin", short: "KÖNIGIN", role: "regular" },
-  { id: "anubis", name: "Anubis · Freispiele", short: "ANUBIS", role: "scatter" },
-  { id: "scarab", name: "Skarabäus · Multiplikator", short: "×", role: "multiplier" },
+  { id: "anubis", name: "Anubis · Freispiele", short: "FREI", role: "scatter" },
+  { id: "scarab", name: "Skarabäus · Multiplikator", short: "×2", role: "multiplier" },
   { id: "guardian", name: "Wächter · Verwandlung", short: "WÄCHTER", role: "special" },
   { id: "lapis", name: "Lapislazuli", short: "LAPIS", role: "regular" },
   { id: "ruby", name: "Rubin", short: "RUBIN", role: "regular" },
   { id: "ankh", name: "Ankh", short: "ANKH", role: "regular" },
-  { id: "chest", name: "Schatztruhe · Hold & Win", short: "SCHATZ", role: "bonus" }
+  { id: "chest", name: "Schatztruhe · Hold & Win", short: "BONUS", role: "bonus" }
 ];
 const symbolById = Object.fromEntries(slotSymbols.map(symbol => [symbol.id, symbol]));
 
@@ -343,20 +344,51 @@ function sleep(ms) {
   return new Promise(resolve => window.setTimeout(resolve, ms));
 }
 
+async function loadCharacterSprite() {
+  const response = await fetch("/characters.svg", { credentials: "same-origin" });
+  if (!response.ok) throw new Error("Die Spielfiguren konnten nicht geladen werden. Bitte lade die Seite erneut.");
+
+  const source = new DOMParser().parseFromString(await response.text(), "image/svg+xml");
+  if (source.querySelector("parsererror")) {
+    throw new Error("Die Spielfiguren-Datei ist beschädigt. Bitte lade die Seite erneut.");
+  }
+
+  const definitions = Array.from(source.documentElement.children)
+    .filter(element => element.localName === "defs" || element.localName === "symbol")
+    .map(element => document.importNode(element, true));
+  const symbolIds = new Set(definitions.map(element => element.id));
+  if (slotSymbols.some(symbol => !symbolIds.has(symbol.id))) {
+    throw new Error("Die Spielfiguren-Datei ist unvollständig. Bitte lade die Seite erneut.");
+  }
+  $("#characterSprite").replaceChildren(...definitions);
+}
+
 function characterArt(id) {
   const symbol = symbolById[id] ? id : "lapis";
-  return `<svg viewBox="0 0 192 192" aria-hidden="true" focusable="false"><use href="/characters.svg#${symbol}"></use></svg>`;
+  return `<svg viewBox="0 0 192 192" aria-hidden="true" focusable="false"><use href="#${symbol}"></use></svg>`;
 }
 
 function slotSymbolMarkup(id, index, winning = false) {
   const symbol = symbolById[id] || symbolById.lapis;
-  return `<div class="slot-cell symbol-${symbol.id}${winning ? " winning-symbol" : ""}" data-cell="${index}" role="img" aria-label="${symbol.name}"><span class="symbol-art">${characterArt(symbol.id)}</span><strong>${symbol.short}</strong></div>`;
+  return `<div class="slot-cell symbol-${symbol.id} symbol-role-${symbol.role}${winning ? " winning-symbol" : ""}" data-cell="${index}" role="img" aria-label="${symbol.name}"><span class="symbol-art">${characterArt(symbol.id)}</span><strong>${symbol.short}</strong></div>`;
+}
+
+function normalizeGrid(grid) {
+  const rows = slotConfig ? slotConfig.rows : 5;
+  const columns = slotConfig ? slotConfig.columns : 6;
+  return Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: columns }, (_, column) => {
+      const id = grid && grid[row] && grid[row][column];
+      return symbolById[id] ? id : "lapis";
+    })
+  );
 }
 
 function gridMarkup(grid, winningPositions = []) {
+  const normalized = normalizeGrid(grid);
   const wins = new Set(winningPositions);
   return Array.from({ length: slotConfig.columns }, (_, column) => {
-    const cells = grid.map((row, rowIndex) => {
+    const cells = normalized.map((row, rowIndex) => {
       const index = rowIndex * slotConfig.columns + column;
       return slotSymbolMarkup(row[column], index, wins.has(index));
     }).join("");
@@ -365,17 +397,42 @@ function gridMarkup(grid, winningPositions = []) {
 }
 
 function rulesMarkup() {
-  return ["pharaoh", "queen", "anubis", "scarab", "guardian"].map(id => {
-    const symbol = symbolById[id];
-    return `<div class="rule-item symbol-${id}"><span class="rule-icon">${characterArt(id)}</span><b>${symbol.name}</b></div>`;
-  }).join("");
+  const sections = [
+    {
+      title: "GEWINNSYMBOLE · AB 5",
+      items: ["queen", "lapis", "ruby", "ankh"].map(id => [
+        id,
+        id === "queen" ? `TOP · ${slotConfig.payouts[id]} DG` : `${slotConfig.payouts[id]} DG`
+      ])
+    },
+    {
+      title: "FIGUREN & BONUS",
+      items: [
+        ["pharaoh", "WILD · ersetzt"],
+        ["anubis", "3+ · Freispiele"],
+        ["scarab", "Multiplikator"],
+        ["guardian", "Verwandlung"],
+        ["chest", "HOLD & WIN"]
+      ]
+    }
+  ];
+  return sections.map(section => `
+    <div class="legend-section">
+      <div class="legend-heading">${section.title}</div>
+      ${section.items.map(([id, detail]) => {
+        const symbol = symbolById[id];
+        return `<div class="rule-item symbol-${id} symbol-role-${symbol.role}"><span class="rule-icon">${characterArt(id)}</span><b>${symbol.name}</b><small>${detail}</small></div>`;
+      }).join("")}
+    </div>
+  `).join("");
 }
 
 function renderSlotGame(message = "Viel Glück.", grid = null, winningPositions = []) {
   if (!user || !slotConfig) return;
-  const previewGrid = grid || Array.from({ length: 5 }, (_, row) =>
-    Array.from({ length: 6 }, () => randomSymbolId())
-  );
+  const previewGrid = normalizeGrid(grid || Array.from({ length: slotConfig.rows }, () =>
+    Array.from({ length: slotConfig.columns }, () => randomSymbolId())
+  ));
+  currentGrid = previewGrid;
   const hold = user.holdWin;
   const freeSpins = user.freeSpins || 0;
   const canSpin = !slotBusy && (hold.active || freeSpins > 0 || user.coins >= slotConfig.cost);
@@ -390,9 +447,9 @@ function renderSlotGame(message = "Viel Glück.", grid = null, winningPositions 
       </div>
       <div class="slot-layout">
         <div class="slot-board-wrap">
-          <div class="slot-board" id="slotBoard${hold.active ? " hold-board" : ""}" aria-label="Sechs Walzen mit je fünf Symbolen" aria-live="polite">${hold.active ? holdBoardMarkup(hold) : gridMarkup(previewGrid, winningPositions)}</div>
+          <div class="slot-board${hold.active ? " hold-board" : ""}" id="slotBoard" aria-label="Sechs Walzen mit je fünf Symbolen" aria-live="polite">${hold.active ? holdBoardMarkup(hold) : gridMarkup(previewGrid, winningPositions)}</div>
         </div>
-        <aside class="slot-sidebar"><div class="legend-heading">SYMBOLKRÄFTE</div>${rulesMarkup()}<div class="legend-bonus">3 <span class="chest-mini">${characterArt("chest")}</span> <b>HOLD &amp; WIN</b></div></aside>
+        <aside class="slot-sidebar">${rulesMarkup()}</aside>
       </div>
       <div class="slot-controls">
         <div class="bet-control"><span>EINSATZ</span><strong>${formatCoins(slotConfig.cost)} DG</strong></div>
@@ -416,25 +473,26 @@ function renderSlotGame(message = "Viel Glück.", grid = null, winningPositions 
   $("#slotHistory").addEventListener("toggle", event => {
     if (event.currentTarget.open) loadSlotHistory();
   });
+  updateSpinControls(message);
 }
 
 function holdBoardMarkup(hold) {
   const positions = Array.from({ length: 9 }, (_, index) => {
     const value = hold.positions[index];
-    return `<span class="hold-cell${value ? " coin-found" : ""}">${value ? `<svg viewBox="0 0 192 192" aria-hidden="true"><use href="/characters.svg#chest"></use></svg><b>${value}</b>` : '<i aria-hidden="true"></i>'}</span>`;
+    return `<span class="hold-cell${value ? " coin-found" : ""}">${value ? `<svg viewBox="0 0 192 192" aria-hidden="true"><use href="#chest"></use></svg><b>${value}</b>` : '<i aria-hidden="true"></i>'}</span>`;
   }).join("");
   return `<div class="hold-overlay"><div class="hold-title"><span>HOLD &amp; WIN</span><b>${hold.spins}<small> VERSUCHE</small></b></div><div class="hold-coins">${positions}</div><small class="hold-hint">Treffer setzen deine Versuche zurück</small></div>`;
 }
 
 function fitReels() {
   document.querySelectorAll(".slot-reel").forEach(reel => {
-    const height = reel.clientHeight / 5;
+    const height = reel.clientHeight / (slotConfig ? slotConfig.rows : 5);
     reel.style.setProperty("--cell-height", `${height}px`);
     reel.querySelectorAll(".slot-cell").forEach(cell => {
       cell.style.height = `${height}px`;
       const art = cell.querySelector(".symbol-art");
       if (art) {
-        const size = Math.max(0, Math.min(cell.clientWidth * .82, height * .78, 112));
+        const size = Math.max(0, Math.min(cell.clientWidth * .82, height * .66, 112));
         art.style.width = `${size}px`;
         art.style.height = `${size}px`;
       }
@@ -444,8 +502,63 @@ function fitReels() {
 
 window.addEventListener("resize", () => requestAnimationFrame(fitReels));
 
+function updateSpinControls(message, detail = message) {
+  const result = $("#slotResult");
+  if (result && message !== undefined) {
+    result.textContent = message;
+    result.title = detail;
+  }
+
+  const button = $("#slotSpin");
+  if (!button || !user || !slotConfig) return;
+  const freeSpins = user.freeSpins || 0;
+  button.disabled = slotBusy || (!freeSpins && user.coins < slotConfig.cost);
+  button.classList.toggle("is-busy", slotBusy);
+  button.setAttribute("aria-busy", String(slotBusy));
+  const label = button.querySelector("span");
+  if (label) {
+    label.textContent = slotBusy
+      ? "DREHT…"
+      : freeSpins ? `FREISPIEL · ×${user.freeMultiplier || 2}` : "DREHEN";
+  }
+  const panel = $(".slot-game-panel");
+  if (panel) panel.classList.toggle("is-spinning", slotBusy);
+  const board = $("#slotBoard");
+  if (board && !slotBusy) {
+    board.classList.remove("is-spinning");
+    board.querySelectorAll(".slot-reel.is-spinning").forEach(reel => reel.classList.remove("is-spinning"));
+  }
+}
+
 function randomSymbolId() {
   return slotSymbols[Math.floor(Math.random() * slotSymbols.length)].id;
+}
+
+function updateGrid(grid, winningPositions = []) {
+  const normalized = normalizeGrid(grid);
+  const board = $("#slotBoard");
+  if (!board || board.classList.contains("hold-board")) return normalized;
+  const reels = [...board.querySelectorAll(".slot-reel")];
+  if (reels.length !== slotConfig.columns || reels.some(reel => reel.querySelectorAll(".slot-cell").length !== slotConfig.rows)) {
+    board.innerHTML = gridMarkup(normalized, winningPositions);
+  } else {
+    const wins = new Set(winningPositions);
+    reels.forEach((reel, column) => {
+      [...reel.querySelectorAll(".slot-cell")].forEach((cell, row) => {
+        const id = normalized[row][column];
+        const symbol = symbolById[id];
+        const index = row * slotConfig.columns + column;
+        cell.className = `slot-cell symbol-${id} symbol-role-${symbol.role}${wins.has(index) ? " winning-symbol" : ""}`;
+        cell.dataset.cell = index;
+        cell.setAttribute("aria-label", symbol.name);
+        cell.querySelector("use").setAttribute("href", `#${id}`);
+        cell.querySelector("strong").textContent = symbol.short;
+      });
+    });
+  }
+  currentGrid = normalized;
+  fitReels();
+  return normalized;
 }
 
 function startReelSpin() {
@@ -454,7 +567,7 @@ function startReelSpin() {
   board.classList.add("is-spinning");
   document.querySelectorAll(".slot-reel").forEach((reel, column) => {
     const track = reel.querySelector(".reel-track");
-    const height = reel.clientHeight / 5;
+    const height = reel.clientHeight / slotConfig.rows;
     const fillers = Array.from({ length: 20 }, (_, row) =>
       slotSymbolMarkup(randomSymbolId(), row * slotConfig.columns + column)
     ).join("");
@@ -469,14 +582,15 @@ function startReelSpin() {
 async function stopReels(grid) {
   const reels = [...document.querySelectorAll(".slot-reel")];
   if (!reels.length) return;
+  const normalized = normalizeGrid(grid);
   const fillerCount = 14;
   reels.forEach((reel, column) => {
     const track = reel.querySelector(".reel-track");
-    const height = reel.clientHeight / 5;
+    const height = reel.clientHeight / slotConfig.rows;
     const fillers = Array.from({ length: fillerCount }, (_, row) =>
       slotSymbolMarkup(randomSymbolId(), row * slotConfig.columns + column)
     ).join("");
-    const finalCells = grid.map((row, rowIndex) =>
+    const finalCells = normalized.map((row, rowIndex) =>
       slotSymbolMarkup(row[column], rowIndex * slotConfig.columns + column)
     ).join("");
     track.innerHTML = `${fillers}${finalCells}`;
@@ -499,8 +613,16 @@ async function stopReels(grid) {
   const board = $("#slotBoard");
   if (!board) return;
   board.classList.remove("is-spinning");
-  board.innerHTML = gridMarkup(grid);
-  fitReels();
+  reels.forEach(reel => {
+    const track = reel.querySelector(".reel-track");
+    track.replaceChildren(...[...track.children].slice(fillerCount));
+    track.style.removeProperty("height");
+    track.style.removeProperty("transition");
+    track.style.removeProperty("animation");
+    track.style.removeProperty("transform");
+    reel.classList.remove("is-spinning");
+  });
+  updateGrid(normalized);
 }
 
 function showFeatureBurst(symbolId, title, caption, kind = "") {
@@ -575,7 +697,7 @@ async function loadSlotHistory() {
 async function spinSlot() {
   if (slotBusy || !user || !slotConfig || user.holdWin.active) return;
   slotBusy = true;
-  renderSlotGame("Viel Glück …");
+  updateSpinControls("Walzen drehen …");
   startReelSpin();
   playGameSound("spin");
   let data;
@@ -585,7 +707,10 @@ async function spinSlot() {
     slotBusy = false;
     if (error.data && error.data.user) setUser(error.data.user);
     showToast(error.message);
-    if (user) renderSlotGame(error.message);
+    if (user) {
+      updateGrid(currentGrid);
+      updateSpinControls(error.message);
+    }
     return;
   }
 
@@ -594,12 +719,10 @@ async function spinSlot() {
   for (const cascade of data.cascades) {
     const board = $("#slotBoard");
     if (!board) break;
-    board.innerHTML = gridMarkup(cascade.grid, cascade.wins.flatMap(win => win.positions));
-    fitReels();
+    updateGrid(cascade.grid, cascade.wins.flatMap(win => win.positions));
     if (cascade.wins.length) {
       await sleep(530);
-      board.innerHTML = gridMarkup(cascade.nextGrid);
-      fitReels();
+      updateGrid(cascade.nextGrid);
       board.classList.add("cascade-drop");
       window.setTimeout(() => board.classList.remove("cascade-drop"), 420);
       await sleep(380);
@@ -609,14 +732,13 @@ async function spinSlot() {
   }
   slotBusy = false;
   setUser(data.user);
-  const notes = [];
-  if (data.won) notes.push(`+${formatCoins(data.won)} DG`);
-  if (data.freeAward) notes.push(`+${data.freeAward} Freispiele`);
-  if (data.cascades.length > 1) notes.push(`${data.cascades.length - 1} Kaskaden`);
-  if (data.cascades.length && data.cascades[0].multiplier > 1) {
-    notes.push(`×${Math.max(...data.cascades.map(cascade => cascade.multiplier))}`);
+  const summary = roundSummary(data);
+  if (user.holdWin.active) {
+    renderSlotGame(summary.text, data.finalGrid);
+  } else {
+    updateGrid(data.finalGrid);
+    updateSpinControls(summary.text, summary.detail);
   }
-  renderSlotGame(notes.join("  ·  ") || "—", data.finalGrid);
   if (data.won) playGameSound(data.won >= 100 ? "big-win" : "win");
   if (data.holdTriggered) {
     playGameSound("free");
@@ -629,6 +751,33 @@ async function spinSlot() {
   } else if (data.guardianTransforms) {
     showFeatureBurst("guardian", "WÄCHTER", "Symbole verwandelt", "bonus-burst");
   }
+}
+
+function roundSummary(data) {
+  const winners = new Map();
+  for (const cascade of data.cascades) {
+    for (const win of cascade.wins) {
+      const entry = winners.get(win.id) || { count: 0, amount: 0 };
+      entry.count += win.positions.length;
+      entry.amount += win.amount;
+      winners.set(win.id, entry);
+    }
+  }
+  const symbols = [...winners].map(([id, entry]) => `${symbolById[id].short} ×${entry.count}`);
+  const details = [...winners].map(([id, entry]) =>
+    `${symbolById[id].name}: ${entry.count} Symbole, +${formatCoins(entry.amount)} DG`
+  );
+  const summary = data.won ? `+${formatCoins(data.won)} DG` : "KEIN GEWINN";
+  const bonuses = [];
+  if (data.freeAward) bonuses.push(`+${data.freeAward} FREISPIELE`);
+  if (data.holdTriggered) bonuses.push("HOLD & WIN");
+  if (data.guardianTransforms) bonuses.push("WÄCHTER VERWANDELT");
+  const multiplier = Math.max(1, ...data.cascades.map(cascade => cascade.multiplier));
+  if (multiplier > 1) bonuses.push(`×${multiplier} MULTIPLIKATOR`);
+  return {
+    text: [summary, ...symbols, ...bonuses].join(" · "),
+    detail: [...details, ...bonuses].join("\n") || summary
+  };
 }
 
 async function playHoldStep() {
@@ -672,6 +821,13 @@ document.addEventListener("visibilitychange", () => {
 });
 
 async function start() {
+  try {
+    await loadCharacterSprite();
+  } catch (error) {
+    lockPlatform(error.message || "Die Spielfiguren konnten nicht geladen werden. Bitte lade die Seite erneut.");
+    return;
+  }
+
   try {
     const data = await api("me");
     enterPlatform(data);

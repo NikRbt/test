@@ -105,7 +105,8 @@
     </g>
   </symbol>
   <symbol id="anubis" viewBox="0 0 192 192">
-    <use href="#frame"/>
+    <circle cx="96" cy="96" r="85" fill="url(#night)" stroke="#b48cff" stroke-width="4"/>
+    <circle cx="96" cy="96" r="77" fill="none" stroke="#e0c2ff" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="3 7"/>
     <g filter="url(#shadow)">
       <path d="M67 75 48 28q-4-12 7-10l32 40 9-16 9 16 32-40q11-2 7 10l-19 47 5 37q-3 33-34 40-31-7-34-40l5-37Z" fill="url(#lapis)" stroke="url(#gold)" stroke-width="3"/>
       <path d="m55 29 23 32-10 16-13-48Zm82 0-23 32 10 16 13-48Z" fill="#171b2b" stroke="#d5aa57" stroke-width="2"/>
@@ -122,7 +123,8 @@
     </g>
   </symbol>
   <symbol id="scarab" viewBox="0 0 192 192">
-    <use href="#frame"/>
+    <circle cx="96" cy="96" r="85" fill="#102a2a" stroke="#61d6a1" stroke-width="4"/>
+    <circle cx="96" cy="96" r="77" fill="none" stroke="#f0d477" stroke-opacity=".75" stroke-width="1.5" stroke-dasharray="2 6"/>
     <g filter="url(#shadow)">
       <path d="m96 42 17 16 23-8 9 23 21 17-14 20 1 26-27 4-17 20-20-15-26 4-5-27-21-16 14-22-2-26 28-4 19-20Z" fill="url(#emerald)" stroke="url(#gold)" stroke-width="4"/>
       <path d="m96 44 17 24 1 47-18 41-18-41 1-47 17-24Z" fill="url(#lapis)" stroke="#ffe891" stroke-width="3"/>
@@ -135,7 +137,8 @@
     </g>
   </symbol>
   <symbol id="guardian" viewBox="0 0 192 192">
-    <use href="#frame"/>
+    <path d="M96 10 166 36v49q0 70-70 97-70-27-70-97V36L96 10Z" fill="#10212a" stroke="#6fd9e0" stroke-width="4"/>
+    <path d="M96 19 157 42v42q0 61-61 87-61-26-61-87V42l61-23Z" fill="none" stroke="#efd487" stroke-opacity=".85" stroke-width="2"/>
     <g filter="url(#shadow)">
       <path d="M96 26 143 42v38q0 52-47 76-47-24-47-76V42l47-16Z" fill="url(#lapis)" stroke="url(#gold)" stroke-width="4"/>
       <path d="m54 60 42-35 42 35-12 19H66L54 60Z" fill="url(#gold)" stroke="#fff0ae" stroke-width="2"/>
@@ -153,27 +156,25 @@
     </g>
   </symbol>
   <symbol id="lapis" viewBox="0 0 192 192">
-    <use href="#frame"/>
     <path d="m96 35 52 40-18 68-34 17-34-17-18-68 52-40Z" fill="url(#lapis)" stroke="url(#gold)" stroke-width="4"/>
     <path d="m96 35 0 108m0-108L62 75l34 68 34-68-34-40ZM44 75h104" stroke="#c9fcf2" stroke-opacity=".72" stroke-width="3"/>
     <path d="m96 50 31 25-31 66-31-66 31-25Z" fill="url(#jewel)" fill-opacity=".72"/>
     <path d="m96 35 0 108" stroke="#fff7d3" stroke-width="2"/>
   </symbol>
   <symbol id="ruby" viewBox="0 0 192 192">
-    <use href="#frame"/>
     <path d="m96 31 49 31-8 72-41 28-41-28-8-72 49-31Z" fill="#9e294b" stroke="url(#gold)" stroke-width="4"/>
     <path d="m96 31 0 131m0-131L61 62l35 100 35-100-35-31ZM47 62h98" stroke="#ffd4c0" stroke-opacity=".75" stroke-width="3"/>
     <path d="m96 46 27 16-27 100-27-100 27-16Z" fill="#ed6b71" fill-opacity=".65"/>
     <path d="m96 31 0 131" stroke="#fff0cf" stroke-width="2"/>
   </symbol>
   <symbol id="ankh" viewBox="0 0 192 192">
-    <use href="#frame"/>
     <path d="M96 31c-24 0-37 18-37 37 0 18 14 31 30 34v13H55v21h34v27h14v-27h34v-21h-34v-13c17-3 30-16 30-34 0-19-14-37-37-37Zm0 17c13 0 20 9 20 21s-8 20-20 20-20-8-20-20 7-21 20-21Z" fill="url(#gold)" stroke="#fff0ad" stroke-width="3"/>
     <path d="M96 47c-13 0-20 9-20 22 0 12 8 20 20 20s20-8 20-20c0-13-7-22-20-22Z" fill="url(#lapis)" stroke="#d2fbff" stroke-width="2"/>
     <path d="M66 125h60M96 108v48" stroke="#fff4c4" stroke-opacity=".62" stroke-width="2"/>
   </symbol>
   <symbol id="chest" viewBox="0 0 192 192">
-    <use href="#frame"/>
+    <path d="M30 133q66 48 132 0" stroke="#e9b653" stroke-opacity=".6" stroke-width="3"/>
+    <circle cx="43" cy="148" r="5" fill="#f3cf72"/><circle cx="149" cy="148" r="5" fill="#f3cf72"/>
     <g filter="url(#shadow)">
       <path d="M47 84q0-30 24-30h50q24 0 24 30v11H47V84Z" fill="url(#gold)" stroke="#fff0ae" stroke-width="3"/>
       <path d="M40 89h112v57H40V89Z" fill="url(#gold)" stroke="#fff0ae" stroke-width="4"/>
