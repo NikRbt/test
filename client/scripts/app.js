@@ -3,7 +3,7 @@ import { api } from "./api.js";
 
 const $ = selector => document.querySelector(selector);
 const state = { user: null, entries: [], columns: [], editingId: null, cashflowChart: null, categoryChart: null, toastTimer: null };
-const chartColors = ["#65b994", "#62a8bd", "#e0ad5d", "#dc796e", "#9aa7cf", "#a5b56d", "#cf8eab", "#8198a5"];
+const chartColors = ["#659b72", "#5a9aa5", "#c89a55", "#cf786c", "#8d94bd", "#91a45e", "#bc829f", "#718da0"];
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
@@ -121,8 +121,8 @@ function renderDashboard() {
       data: {
         labels: monthKeys.map(formatMonth),
         datasets: [
-          { label: "Einnahmen", data: monthKeys.map(key => (monthly.get(key)?.income || 0) / 100), borderColor: chartColors[0], backgroundColor: "#65b99420", fill: true, tension: .32, pointRadius: 3, pointHoverRadius: 5 },
-          { label: "Ausgaben", data: monthKeys.map(key => (monthly.get(key)?.expense || 0) / 100), borderColor: chartColors[3], backgroundColor: "#dc796e18", fill: true, tension: .32, pointRadius: 3, pointHoverRadius: 5 }
+          { label: "Einnahmen", data: monthKeys.map(key => (monthly.get(key)?.income || 0) / 100), borderColor: chartColors[0], backgroundColor: "#659b721c", fill: true, tension: .32, pointRadius: 3, pointHoverRadius: 5 },
+          { label: "Ausgaben", data: monthKeys.map(key => (monthly.get(key)?.expense || 0) / 100), borderColor: chartColors[3], backgroundColor: "#cf786c18", fill: true, tension: .32, pointRadius: 3, pointHoverRadius: 5 }
         ]
       },
       options: {
@@ -130,8 +130,8 @@ function renderDashboard() {
         interaction: { intersect: false, mode: "index" },
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => `${context.dataset.label}: ${formatMoney(Math.round(context.raw * 100))}` } } },
         scales: {
-          x: { grid: { display: false }, ticks: { color: "#87968b" } },
-          y: { beginAtZero: true, grid: { color: "#ffffff0d" }, ticks: { color: "#87968b", callback: value => new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 1 }).format(value) } }
+          x: { grid: { display: false }, ticks: { color: "#829087" } },
+          y: { beginAtZero: true, grid: { color: "#edf1ed" }, ticks: { color: "#829087", callback: value => new Intl.NumberFormat("de-DE", { notation: "compact", maximumFractionDigits: 1 }).format(value) } }
         }
       }
     });
@@ -148,7 +148,7 @@ function renderDashboard() {
   if (hasCategories) {
     state.categoryChart = new Chart($("#category-chart"), {
       type: "doughnut",
-      data: { labels: categoryData.map(([category]) => category), datasets: [{ data: categoryData.map(([, amount]) => amount / 100), backgroundColor: categoryData.map((_, index) => chartColors[index % chartColors.length]), borderColor: "#18211d", borderWidth: 3, hoverOffset: 4 }] },
+      data: { labels: categoryData.map(([category]) => category), datasets: [{ data: categoryData.map(([, amount]) => amount / 100), backgroundColor: categoryData.map((_, index) => chartColors[index % chartColors.length]), borderColor: "#ffffff", borderWidth: 3, hoverOffset: 4 }] },
       options: { maintainAspectRatio: false, cutout: "70%", plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => `${context.label}: ${formatMoney(Math.round(context.raw * 100))}` } } } }
     });
   }
